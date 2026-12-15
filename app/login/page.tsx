@@ -370,30 +370,30 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-4 relative transition-colors duration-300">
-      {/* Top Right Header Actions: Theme Toggle, Preview, Download APK */}
-      <div
+      {/* Top Right Header Actions: 1. Theme Toggle, 2. Preview, 3. Download APK */}
+      <header
         id="login-theme-toggle-container"
-        className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20 flex items-center gap-2 sm:gap-2.5"
+        aria-label="Login page header actions"
+        className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20 flex flex-row items-center justify-end gap-2 sm:gap-2.5"
       >
-        <div id="login-theme-toggle-group" className="flex items-center">
-          <button
-            id="login-theme-toggle-btn"
-            type="button"
-            onClick={() => setTheme(currentTheme === 'dark' ? 'light' : 'dark')}
-            className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-md text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 shadow-sm transition-all duration-200 active:scale-90 cursor-pointer shrink-0"
-            title={currentTheme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            aria-label="Toggle theme"
-          >
-            {currentTheme === 'dark' ? (
-              <Sun className="w-4 h-4 text-amber-500" />
-            ) : (
-              <Moon className="w-4 h-4 text-slate-600 dark:text-slate-300" />
-            )}
-          </button>
-        </div>
+        <button
+          id="login-theme-toggle-btn"
+          type="button"
+          onClick={() => setTheme(currentTheme === 'dark' ? 'light' : 'dark')}
+          className="order-1 w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-md text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 shadow-sm transition-all duration-200 active:scale-90 cursor-pointer shrink-0"
+          title={currentTheme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          aria-label="Toggle theme"
+        >
+          {currentTheme === 'dark' ? (
+            <Sun className="w-4 h-4 text-amber-500" />
+          ) : (
+            <Moon className="w-4 h-4 text-slate-600 dark:text-slate-300" />
+          )}
+        </button>
         <Link
+          id="login-preview-btn"
           href="/s"
-          className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-md text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 shadow-sm transition-all duration-200 active:scale-90 cursor-pointer shrink-0"
+          className="order-2 w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-md text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 shadow-sm transition-all duration-200 active:scale-90 cursor-pointer shrink-0"
           title="Invoice Preview"
           aria-label="Invoice Preview"
         >
@@ -401,16 +401,17 @@ export default function LoginPage() {
         </Link>
         {apkUrl && (
           <a
+            id="login-download-apk-btn"
             href={apkUrl}
             download={apkFileName}
-            className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl bg-emerald-600/95 hover:bg-emerald-700 backdrop-blur-md text-white border border-emerald-500/40 shadow-sm transition-all duration-200 active:scale-90 cursor-pointer shrink-0"
+            className="order-3 w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl bg-emerald-600/95 hover:bg-emerald-700 backdrop-blur-md text-white border border-emerald-500/40 shadow-sm transition-all duration-200 active:scale-90 cursor-pointer shrink-0"
             title={`Download ${apkFileName}`}
             aria-label="Download APK"
           >
             <Download className="w-4 h-4" />
           </a>
         )}
-      </div>
+      </header>
 
       <motion.div
         initial={{ opacity: 0, y: 20 }}
