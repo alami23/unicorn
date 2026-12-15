@@ -110,8 +110,8 @@ import { prefetchRouteData, resetRoutePrefetchHistory } from '@/lib/routePrefetc
 import { clearTenantDataCache } from '@/lib/supabaseCache'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true)
-  const [isMobile, setIsMobile] = useState(false)
+  const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState(true)
+  const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false)
   const [isAllOptionsOpen, setIsAllOptionsOpen] = useState(false) // Added
@@ -253,19 +253,53 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   useEffect(() => {
     setMounted(true)
-    
-    const checkMobile = () => {
-      const isMobileNow = window.innerWidth < 1024
-      setIsMobile(isMobileNow)
-      if (isMobileNow) setIsSidebarOpen(false)
-      else setIsSidebarOpen(true)
+
+    const desktopMedia = window.matchMedia('(min-width: 1024px)')
+    const handleBreakpointChange = (e: MediaQueryListEvent) => {
+      // Automatically close the mobile/tablet drawer when crossing into desktop view
+      if (e.matches) {
+        setIsMobileDrawerOpen(false)
+      }
     }
-    checkMobile()
-    window.addEventListener('resize', checkMobile)
-    return () => {
-      window.removeEventListener('resize', checkMobile)
+
+    if (desktopMedia.matches) {
+      setIsMobileDrawerOpen(false)
     }
-  }, [setTheme, user])
+
+    if (typeof desktopMedia.addEventListener === 'function') {
+      desktopMedia.addEventListener('change', handleBreakpointChange)
+      return () => desktopMedia.removeEventListener('change', handleBreakpointChange)
+    }
+    desktopMedia.addListener(handleBreakpointChange)
+    return () => desktopMedia.removeListener(handleBreakpointChange)
+  }, [])
+
+  const closeMobileDrawer = useCallback(() => {
+    setIsMobileDrawerOpen(false)
+  }, [])
+
+  const handleMenuToggle = useCallback(() => {
+    if (typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches) {
+      setIsDesktopSidebarOpen((prev) => !prev)
+    } else {
+      setIsProfileMenuOpen(false)
+      setIsPosSellOpen(false)
+      setIsAllOptionsOpen(false)
+      setIsInvoiceOpen(false)
+      setIsMobileDrawerOpen((prev) => !prev)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!isMobileDrawerOpen) return
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsMobileDrawerOpen(false)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [isMobileDrawerOpen])
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -313,25 +347,64 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
 
   useEffect(() => {
-    if (isMobile) {
-      setIsSidebarOpen(false)
-    }
-  }, [pathname, searchParams, isMobile])
+    setIsMobileDrawerOpen(false)
+  }, [pathname, searchParams])
 
   useEffect(() => {
-    const isAnyOverlayOpen = (isMobile && isSidebarOpen) || isPosSellOpen || isAllOptionsOpen || isInvoiceOpen || unauthorizedAlert.isOpen
-    if (isAnyOverlayOpen) {
-      document.body.style.overflow = 'hidden'
-      document.documentElement.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
-      document.documentElement.style.overflow = ''
+    const isAnyOverlayOpen =
+      isMobileDrawerOpen ||
+      isPosSellOpen ||
+      isAllOptionsOpen ||
+      isInvoiceOpen ||
+      unauthorizedAlert.isOpen
+
+    if (!isAnyOverlayOpen) return
+
+    const scrollY = window.scrollY
+    const lockedPath = window.location.pathname
+    const scrollbarWidth = Math.max(0, window.innerWidth - document.documentElement.clientWidth)
+
+    const htmlStyle = document.documentElement.style
+    const bodyStyle = document.body.style
+
+    const prevHtmlOverflow = htmlStyle.overflow
+    const prevHtmlOverscroll = htmlStyle.overscrollBehavior
+    const prevBodyOverflow = bodyStyle.overflow
+    const prevBodyPosition = bodyStyle.position
+    const prevBodyTop = bodyStyle.top
+    const prevBodyLeft = bodyStyle.left
+    const prevBodyRight = bodyStyle.right
+    const prevBodyWidth = bodyStyle.width
+    const prevBodyPaddingRight = bodyStyle.paddingRight
+
+    htmlStyle.overflow = 'hidden'
+    htmlStyle.overscrollBehavior = 'none'
+    bodyStyle.overflow = 'hidden'
+    bodyStyle.position = 'fixed'
+    bodyStyle.top = `-${scrollY}px`
+    bodyStyle.left = '0'
+    bodyStyle.right = '0'
+    bodyStyle.width = '100%'
+    if (scrollbarWidth > 0) {
+      bodyStyle.paddingRight = `${scrollbarWidth}px`
     }
+
     return () => {
-      document.body.style.overflow = ''
-      document.documentElement.style.overflow = ''
+      htmlStyle.overflow = prevHtmlOverflow
+      htmlStyle.overscrollBehavior = prevHtmlOverscroll
+      bodyStyle.overflow = prevBodyOverflow
+      bodyStyle.position = prevBodyPosition
+      bodyStyle.top = prevBodyTop
+      bodyStyle.left = prevBodyLeft
+      bodyStyle.right = prevBodyRight
+      bodyStyle.width = prevBodyWidth
+      bodyStyle.paddingRight = prevBodyPaddingRight
+
+      if (window.location.pathname === lockedPath) {
+        window.scrollTo({ top: scrollY, left: 0, behavior: 'instant' as ScrollBehavior })
+      }
     }
-  }, [isMobile, isSidebarOpen, isPosSellOpen, isAllOptionsOpen, isInvoiceOpen, unauthorizedAlert.isOpen])
+  }, [isMobileDrawerOpen, isPosSellOpen, isAllOptionsOpen, isInvoiceOpen, unauthorizedAlert.isOpen])
 
   if (!user) {
     return (
@@ -341,204 +414,271 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     )
   }
 
+  const renderSidebarHeader = (isDrawer: boolean) => {
+    const showLabels = isDrawer || isDesktopSidebarOpen
+    return (
+      <div
+        className={cn(
+          "flex items-center gap-3.5 border-b border-slate-100/80 dark:border-slate-800/60 shrink-0",
+          isDrawer ? "px-5 py-4 min-h-[62px]" : "p-6 lg:p-7",
+          !showLabels && "justify-center px-0"
+        )}
+      >
+        <div className="w-11 h-11 bg-slate-100 dark:bg-slate-800 rounded-[1.25rem] flex items-center justify-center text-slate-900 dark:text-white shadow-xl shadow-slate-900/5 dark:shadow-white/5 shrink-0 overflow-hidden relative">
+          {businessLogo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={businessLogo}
+              alt={businessName}
+              className="w-full h-full object-cover"
+              style={{
+                objectPosition: `${businessLogoX ?? 50}% ${businessLogoY ?? 50}%`,
+                transform: `translate(${((businessLogoX ?? 50) - 50)}%, ${((businessLogoY ?? 50) - 50)}%) scale(${(businessLogoZoom ?? 100) / 100})`,
+                transformOrigin: 'center'
+              }}
+              referrerPolicy="no-referrer"
+            />
+          ) : (
+            <Armchair size={24} />
+          )}
+        </div>
+        {showLabels && (
+          <div className="flex flex-col min-w-0 flex-1">
+            <span className="font-display font-extrabold text-slate-900 dark:text-slate-50 text-base leading-tight break-words">
+              {businessName}
+            </span>
+          </div>
+        )}
+        {isDrawer && (
+          <button
+            type="button"
+            id="mobile-drawer-close-button"
+            onClick={closeMobileDrawer}
+            className="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white transition-colors active:scale-95 shrink-0"
+            aria-label="Close navigation menu"
+          >
+            <X size={20} />
+          </button>
+        )}
+      </div>
+    )
+  }
+
+  const renderSidebarNav = (isDrawer: boolean) => {
+    const showLabels = isDrawer || isDesktopSidebarOpen
+    return (
+      <nav
+        className={cn(
+          "flex-1 overflow-y-auto overscroll-contain p-4 space-y-1.5 custom-scrollbar",
+          isDrawer && "pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+        )}
+      >
+        {menuItems.map((item) => {
+          const hasActiveSubItem = item.subItems?.some(sub => isItemActive(sub.href))
+          const isActive = isItemActive(item.href) && !hasActiveSubItem
+          const isExpanded = (hasActiveSubItem || pathname?.startsWith(item.href) || expandedItems[item.name]) && showLabels
+
+          return (
+            <div key={item.name} className="space-y-1">
+              {item.subItems ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!isDrawer && !isDesktopSidebarOpen) {
+                      setIsDesktopSidebarOpen(true)
+                      setExpandedItems({ [item.name]: true })
+                    } else {
+                      toggleExpand(item.name)
+                    }
+                  }}
+                  onMouseEnter={() => {
+                    item.subItems?.forEach((sub: any) =>
+                      handlePrefetchIntent(sub.href, sub.permission || item.permission)
+                    )
+                  }}
+                  className={cn(
+                    "flex items-center gap-3.5 px-4 py-3 rounded-2xl transition-colors duration-200 group relative w-full text-left",
+                    isActive
+                      ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold shadow-lg shadow-slate-900/10 dark:shadow-white/5"
+                      : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 hover:text-slate-900 dark:hover:text-slate-100",
+                    !showLabels && "justify-center px-0"
+                  )}
+                  title={!showLabels ? item.name : undefined}
+                >
+                  <item.icon
+                    size={19}
+                    className={cn(
+                      "transition-transform group-hover:scale-110 shrink-0",
+                      isActive ? "text-white dark:text-slate-900" : "text-slate-900 dark:text-slate-200"
+                    )}
+                  />
+                  {showLabels && (
+                    <>
+                      <span className="whitespace-nowrap flex-1 text-[13px] tracking-tight">{item.name}</span>
+                      <ChevronRight
+                        size={14}
+                        className={cn(
+                          "transition-transform duration-200 shrink-0",
+                          isActive ? "text-white dark:text-slate-900" : "text-slate-500 dark:text-slate-400",
+                          isExpanded && "rotate-90"
+                        )}
+                      />
+                    </>
+                  )}
+                </button>
+              ) : (
+                <Link
+                  href={item.href}
+                  prefetch={true}
+                  onMouseEnter={() => handlePrefetchIntent(item.href, item.permission)}
+                  onFocus={() => handlePrefetchIntent(item.href, item.permission)}
+                  onTouchStart={() => handlePrefetchIntent(item.href, item.permission)}
+                  onClick={(e) => {
+                    if (!hasPermission(item.permission)) {
+                      e.preventDefault();
+                      setUnauthorizedAlert({ isOpen: true, requiredPermission: item.permission });
+                    } else if (isDrawer) {
+                      closeMobileDrawer();
+                    }
+                  }}
+                  className={cn(
+                    "flex items-center gap-3.5 px-4 py-3 rounded-2xl transition-colors duration-200 group relative",
+                    isActive
+                      ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold shadow-lg shadow-slate-900/10 dark:shadow-white/5"
+                      : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 hover:text-slate-900 dark:hover:text-slate-100",
+                    !showLabels && "justify-center px-0"
+                  )}
+                  title={!showLabels ? item.name : undefined}
+                >
+                  <item.icon
+                    size={19}
+                    className={cn(
+                      "transition-transform group-hover:scale-110 shrink-0",
+                      isActive ? "text-white dark:text-slate-900" : "text-slate-900 dark:text-slate-200"
+                    )}
+                  />
+                  {showLabels && <span className="whitespace-nowrap flex-1 text-[13px] tracking-tight">{item.name}</span>}
+                </Link>
+              )}
+
+              {item.subItems && isExpanded && showLabels && (
+                <div className="ml-5 pl-4 border-l-2 border-slate-100 dark:border-slate-800/50 space-y-1 mt-1">
+                  {item.subItems.map((sub: any) => {
+                    const isSubActive = isItemActive(sub.href)
+                    return (
+                      <Link
+                        key={sub.name}
+                        href={sub.href}
+                        prefetch={true}
+                        onMouseEnter={() => handlePrefetchIntent(sub.href, sub.permission || item.permission)}
+                        onFocus={() => handlePrefetchIntent(sub.href, sub.permission || item.permission)}
+                        onTouchStart={() => handlePrefetchIntent(sub.href, sub.permission || item.permission)}
+                        onClick={(e) => {
+                          const permToCheck = sub.permission || item.permission;
+                          if (!hasPermission(permToCheck)) {
+                            e.preventDefault();
+                            setUnauthorizedAlert({ isOpen: true, requiredPermission: permToCheck });
+                          } else if (isDrawer) {
+                            closeMobileDrawer();
+                          }
+                        }}
+                        className={cn(
+                          "flex items-center gap-3 px-4 py-2.5 rounded-xl text-[12px] font-bold transition-colors duration-200",
+                          isSubActive
+                            ? "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900"
+                            : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-900/50"
+                        )}
+                      >
+                        <sub.icon
+                          size={14}
+                          className={cn(
+                            "shrink-0",
+                            isSubActive ? "text-white dark:text-slate-900" : "text-slate-700 dark:text-slate-300"
+                          )}
+                        />
+                        <span>{sub.name}</span>
+                      </Link>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </nav>
+    )
+  }
+
   return (
-    <div className="min-h-screen flex max-w-full overflow-x-hidden">
+    <div className="min-h-screen flex max-w-full overflow-x-clip">
       <PrefetchManager hasPermission={hasPermission} />
-      {/* Sidebar Overlay */}
+
+      {/* Mobile & Tablet Side Drawer (< 1024px) */}
       <AnimatePresence>
-        {isMobile && isSidebarOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setIsSidebarOpen(false)}
-            className="fixed inset-0 bg-black/50 z-40 backdrop-blur-sm"
-          />
+        {isMobileDrawerOpen && (
+          <>
+            <motion.div
+              key="mobile-sidebar-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
+              onClick={closeMobileDrawer}
+              aria-hidden="true"
+              className="fixed inset-0 bg-slate-950/55 backdrop-blur-[2px] z-[100] lg:hidden touch-none"
+            />
+            <motion.aside
+              key="mobile-sidebar-drawer"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Navigation menu"
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ type: 'tween', duration: 0.26, ease: [0.32, 0.72, 0, 1] }}
+              className="fixed inset-y-0 left-0 z-[110] lg:hidden w-[280px] sm:w-[300px] max-w-[85vw] h-[100dvh] bg-white dark:bg-slate-950 border-r border-slate-200 dark:border-slate-800/80 shadow-2xl flex flex-col will-change-transform"
+            >
+              {renderSidebarHeader(true)}
+              {renderSidebarNav(true)}
+            </motion.aside>
+          </>
         )}
       </AnimatePresence>
 
-      {/* Sidebar */}
+      {/* Desktop Collapsible Sidebar (>= 1024px) */}
       <motion.aside
         initial={false}
-        animate={{ 
-          width: isSidebarOpen ? (isMobile ? '280px' : '260px') : (isMobile ? '0px' : '80px'),
-          x: isMobile && !isSidebarOpen ? -280 : 0
+        animate={{
+          width: isDesktopSidebarOpen ? 260 : 80,
         }}
-        className={cn(
-          "fixed lg:relative z-[80] h-screen bg-white dark:bg-slate-950 border-r border-slate-200 dark:border-slate-800/50 overflow-hidden flex flex-col shadow-2xl lg:shadow-none",
-          !isSidebarOpen && isMobile && "border-none"
-        )}
+        transition={{ type: 'tween', duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
+        className="hidden lg:flex lg:sticky lg:top-0 lg:z-30 h-screen shrink-0 bg-white dark:bg-slate-950 border-r border-slate-200 dark:border-slate-800/50 overflow-hidden flex-col"
       >
-        <div className={cn(
-          "p-8 flex items-center gap-4 border-b border-slate-100/50 dark:border-slate-800/50",
-          !isSidebarOpen && !isMobile && "justify-center px-0"
-        )}>
-          <div className="w-11 h-11 bg-slate-100 dark:bg-slate-800 rounded-[1.25rem] flex items-center justify-center text-slate-900 dark:text-white shadow-xl shadow-slate-900/5 dark:shadow-white/5 shrink-0 overflow-hidden relative">
-            {businessLogo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img 
-                src={businessLogo} 
-                alt={businessName} 
-                className="w-full h-full object-cover"
-                style={{
-                  objectPosition: `${businessLogoX ?? 50}% ${businessLogoY ?? 50}%`,
-                  transform: `translate(${((businessLogoX ?? 50) - 50)}%, ${((businessLogoY ?? 50) - 50)}%) scale(${(businessLogoZoom ?? 100) / 100})`,
-                  transformOrigin: 'center'
-                }}
-                referrerPolicy="no-referrer"
-              />
-            ) : (
-              <Armchair size={24} />
-            )}
-          </div>
-          {isSidebarOpen && (
-            <div className="flex flex-col min-w-0 flex-1">
-              <span className="font-display font-extrabold text-slate-900 dark:text-slate-50 text-base leading-tight break-words">
-                {businessName}
-              </span>
-            </div>
-          )}
-        </div>
-
-        <nav className="flex-1 overflow-y-auto p-4 space-y-1.5 custom-scrollbar">
-          {menuItems.map((item) => {
-            const hasActiveSubItem = item.subItems?.some(sub => isItemActive(sub.href))
-            const isActive = isItemActive(item.href) && !hasActiveSubItem
-            const isExpanded = (hasActiveSubItem || pathname?.startsWith(item.href) || expandedItems[item.name]) && isSidebarOpen
-
-            return (
-              <div key={item.name} className="space-y-1">
-                {item.subItems ? (
-                  <button
-                    onClick={() => toggleExpand(item.name)}
-                    onMouseEnter={() => {
-                      item.subItems?.forEach((sub: any) =>
-                        handlePrefetchIntent(sub.href, sub.permission || item.permission)
-                      )
-                    }}
-                    className={cn(
-                      "flex items-center gap-3.5 px-4 py-3 rounded-2xl transition-all duration-300 group relative w-full text-left",
-                      isActive 
-                        ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold shadow-lg shadow-slate-900/10 dark:shadow-white/5" 
-                        : "text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900 hover:text-slate-900 dark:hover:text-slate-100",
-                      !isSidebarOpen && !isMobile && "justify-center px-0"
-                    )}
-                  >
-                    <item.icon 
-                      size={19} 
-                      style={{ color: isActive ? undefined : '#000000' }} 
-                      className={cn(
-                        "transition-transform group-hover:scale-110 shrink-0",
-                        isActive ? "text-white dark:text-slate-900" : ""
-                      )} 
-                    />
-                    {isSidebarOpen && (
-                      <>
-                        <span className="whitespace-nowrap flex-1 text-[13px] tracking-tight">{item.name}</span>
-                        <ChevronRight size={14} style={{ color: '#000000' }} className={cn(
-                          "transition-transform duration-300",
-                          isExpanded && "rotate-90"
-                        )} />
-                      </>
-                    )}
-                  </button>
-                ) : (
-                  <Link
-                    href={item.href}
-                    prefetch={true}
-                    onMouseEnter={() => handlePrefetchIntent(item.href, item.permission)}
-                    onFocus={() => handlePrefetchIntent(item.href, item.permission)}
-                    onTouchStart={() => handlePrefetchIntent(item.href, item.permission)}
-                    onClick={(e) => {
-                      if (!hasPermission(item.permission)) {
-                        e.preventDefault();
-                        setUnauthorizedAlert({ isOpen: true, requiredPermission: item.permission });
-                      }
-                    }}
-                    className={cn(
-                      "flex items-center gap-3.5 px-4 py-3 rounded-2xl transition-all duration-300 group relative",
-                      isActive 
-                        ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold shadow-lg shadow-slate-900/10 dark:shadow-white/5" 
-                        : "text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900 hover:text-slate-900 dark:hover:text-slate-100",
-                      !isSidebarOpen && !isMobile && "justify-center px-0"
-                    )}
-                    title={!isSidebarOpen ? item.name : undefined}
-                  >
-                    <item.icon 
-                      size={19} 
-                      style={{ color: isActive ? undefined : '#000000' }} 
-                      className={cn(
-                        "transition-transform group-hover:scale-110 shrink-0",
-                        isActive ? "text-white dark:text-slate-900" : ""
-                      )} 
-                    />
-                    {isSidebarOpen && <span className="whitespace-nowrap flex-1 text-[13px] tracking-tight">{item.name}</span>}
-                  </Link>
-                )}
-
-
-                {item.subItems && isExpanded && isSidebarOpen && (
-                  <div className="ml-5 pl-4 border-l-2 border-slate-100 dark:border-slate-800/50 space-y-1 mt-1">
-                    {item.subItems.map((sub: any) => {
-                      const isSubActive = isItemActive(sub.href)
-                      return (
-                        <Link
-                          key={sub.name}
-                          href={sub.href}
-                          prefetch={true}
-                          onMouseEnter={() => handlePrefetchIntent(sub.href, sub.permission || item.permission)}
-                          onFocus={() => handlePrefetchIntent(sub.href, sub.permission || item.permission)}
-                          onTouchStart={() => handlePrefetchIntent(sub.href, sub.permission || item.permission)}
-                          onClick={(e) => {
-                            const permToCheck = sub.permission || item.permission;
-                            if (!hasPermission(permToCheck)) {
-                              e.preventDefault();
-                              setUnauthorizedAlert({ isOpen: true, requiredPermission: permToCheck });
-                            }
-                          }}
-                          className={cn(
-                            "flex items-center gap-3 px-4 py-2.5 rounded-xl text-[12px] font-bold transition-all duration-300",
-                            isSubActive 
-                              ? "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900" 
-                              : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-900/50"
-                          )}
-                        >
-                          <sub.icon 
-                            size={14} 
-                            style={{ color: isSubActive ? undefined : '#000000' }} 
-                            className={cn(
-                              isSubActive ? "text-white dark:text-slate-900" : ""
-                            )} 
-                          />
-                          <span>{sub.name}</span>
-                        </Link>
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
-            )
-          })}
-        </nav>
+        {renderSidebarHeader(false)}
+        {renderSidebarNav(false)}
       </motion.aside>
 
       {/* Main Content */}
-      <main className="flex-1 flex flex-col min-w-0 bg-slate-50/50 dark:bg-black max-w-full overflow-x-hidden">
+      <main className="flex-1 flex flex-col min-w-0 bg-slate-50/50 dark:bg-black max-w-full overflow-x-clip">
         {/* Top Navbar */}
-        <header className="h-[62px] bg-white/70 dark:bg-slate-950/70 backdrop-blur-xl border-b border-slate-100 dark:border-slate-800/50 flex items-center justify-between px-6 lg:px-10 sticky top-0 z-[60]">
-          <div className="flex items-center gap-6">
+        <header className="h-[62px] bg-white/80 dark:bg-slate-950/80 backdrop-blur-xl border-b border-slate-100 dark:border-slate-800/50 flex items-center justify-between px-4 sm:px-6 lg:px-10 sticky top-0 z-[50]">
+          <div className="flex items-center gap-4 sm:gap-6">
             <button
-              onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-              className="p-2.5 hover:bg-slate-100 dark:hover:bg-slate-900 rounded-xl transition-all active:scale-95 border border-transparent hover:border-slate-200 dark:hover:border-slate-800"
-              style={{ color: '#000000' }}
-              aria-label="Toggle menu"
+              type="button"
+              onClick={handleMenuToggle}
+              className="p-2.5 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-900 rounded-xl transition-colors active:scale-95 border border-transparent hover:border-slate-200 dark:hover:border-slate-800 flex items-center justify-center"
+              aria-label={isMobileDrawerOpen ? 'Close menu' : 'Toggle menu'}
+              aria-expanded={isMobileDrawerOpen || isDesktopSidebarOpen}
               id="menu-button"
             >
-              {isSidebarOpen ? (
-                <X size={20} style={{ color: '#000000' }} />
-              ) : (
-                <Menu size={20} style={{ color: '#000000' }} />
-              )}
+              {/* Mobile & Tablet icon (zero SSR/hydration flicker) */}
+              <span className="lg:hidden flex items-center justify-center">
+                {isMobileDrawerOpen ? <X size={20} /> : <Menu size={20} />}
+              </span>
+              {/* Desktop icon (zero SSR/hydration flicker) */}
+              <span className="hidden lg:flex items-center justify-center">
+                {isDesktopSidebarOpen ? <X size={20} /> : <Menu size={20} />}
+              </span>
             </button>
           </div>
 
@@ -620,7 +760,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 8, scale: 0.95 }}
                     transition={{ type: 'spring', damping: 25, stiffness: 400 }}
-                    className="absolute right-0 top-full mt-2 w-72 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.15)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.3)] overflow-hidden z-[100] p-1"
+                    className="absolute right-0 top-full mt-2 w-72 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.15)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.3)] overflow-hidden z-[75] p-1"
                     id="user-profile-dropdown"
                   >
                     <div className="p-4 flex items-center gap-3 border-b border-slate-100 dark:border-slate-800/50 mb-2">
@@ -703,7 +843,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </header>
 
         {/* Page Content */}
-        <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 pb-24 lg:p-8 lg:pb-8">
+        <div className="flex-1 overflow-y-auto overflow-x-clip p-4 pb-24 lg:p-8 lg:pb-24 xl:pb-8">
           <motion.div
             key={pathname}
             initial={{ opacity: 0, y: 4 }}
@@ -715,7 +855,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
       </main>
         {/* Mobile Bottom Navigation */}
-        <nav className="fixed bottom-0 left-0 w-full bg-white dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 xl:hidden flex items-center justify-around p-2 z-[90] pb-safe">
+        <nav className="fixed bottom-0 left-0 w-full bg-white dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 xl:hidden flex items-center justify-around p-2 z-[60] pb-safe">
           <Link 
             href="/"
             prefetch={true}
@@ -728,20 +868,31 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             }}
             className="flex flex-col items-center gap-0.5 p-1 rounded-lg"
           >
-            <Home size={22} style={{ color: '#000000' }} className={cn(pathname === '/' ? "font-bold" : "")} />
+            <Home size={22} className={cn("text-slate-900 dark:text-slate-100", pathname === '/' ? "font-bold" : "")} />
             <span className={cn("text-[10px] font-medium", pathname === '/' ? "text-slate-900 dark:text-white font-bold" : "text-slate-400")}>Home</span>
           </Link>
           <button 
             type="button"
-            onClick={() => setIsPosSellOpen(!isPosSellOpen)}
+            onClick={() => {
+              setIsMobileDrawerOpen(false);
+              setIsAllOptionsOpen(false);
+              setIsInvoiceOpen(false);
+              setIsPosSellOpen(!isPosSellOpen);
+            }}
             className={cn("flex flex-col items-center gap-0.5 p-1 rounded-lg", pathname?.startsWith('/pos-') || pathname === '/solo-wood' ? "text-slate-900 dark:text-white" : "text-slate-400")}
           >
-            <Zap size={22} style={{ color: '#000000' }} />
+            <Zap size={22} className="text-slate-900 dark:text-slate-100" />
             <span className={cn("text-[10px] font-medium", pathname?.startsWith('/pos-') || pathname === '/solo-wood' ? "text-slate-900 dark:text-white font-bold" : "text-slate-400")}>POS Sell</span>
           </button>
           <div className="relative -top-6">
             <button 
-              onClick={() => setIsAllOptionsOpen(!isAllOptionsOpen)}
+              type="button"
+              onClick={() => {
+                setIsMobileDrawerOpen(false);
+                setIsPosSellOpen(false);
+                setIsInvoiceOpen(false);
+                setIsAllOptionsOpen(!isAllOptionsOpen);
+              }}
               className="flex items-center justify-center w-14 h-14 bg-slate-900 dark:bg-white rounded-full shadow-xl shadow-slate-900/20 dark:shadow-white/10 border-4 border-slate-50 dark:border-slate-950"
             >
               {isAllOptionsOpen ? (
@@ -759,13 +910,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   onClick={() => setIsPosSellOpen(false)}
-                  className="fixed inset-0 bg-black/60 z-[95] backdrop-blur-sm"
+                  className="fixed inset-0 bg-black/60 z-[80] backdrop-blur-sm touch-none"
                 />
                 <motion.div
                   initial={{ opacity: 0, y: 100 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 100 }}
-                  className="fixed bottom-24 left-4 right-4 bg-white dark:bg-slate-900 p-5 rounded-3xl z-[100] shadow-2xl flex flex-col"
+                  className="fixed bottom-24 left-4 right-4 bg-white dark:bg-slate-900 p-5 rounded-3xl z-[85] shadow-2xl flex flex-col"
                 >
                   <div className="grid grid-cols-3 gap-x-3 gap-y-5">
                     {[
@@ -803,13 +954,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   onClick={() => setIsAllOptionsOpen(false)}
-                  className="fixed inset-0 bg-black/60 z-[95] backdrop-blur-sm"
+                  className="fixed inset-0 bg-black/60 z-[80] backdrop-blur-sm touch-none"
                 />
                 <motion.div
                   initial={{ opacity: 0, y: 100 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 100 }}
-                  className="fixed bottom-24 left-4 right-4 bg-white dark:bg-slate-900 p-5 rounded-3xl z-[100] shadow-2xl max-h-[70vh] overflow-y-auto flex flex-col"
+                  className="fixed bottom-24 left-4 right-4 bg-white dark:bg-slate-900 p-5 rounded-3xl z-[85] shadow-2xl max-h-[70vh] overflow-y-auto overscroll-contain flex flex-col"
                 >
                   
                   <div className="grid grid-cols-3 gap-x-3 gap-y-5 pb-4">
@@ -870,13 +1021,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   onClick={() => setIsInvoiceOpen(false)}
-                  className="fixed inset-0 bg-black/60 z-[95] backdrop-blur-sm"
+                  className="fixed inset-0 bg-black/60 z-[80] backdrop-blur-sm touch-none"
                 />
                 <motion.div
                   initial={{ opacity: 0, y: 100 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 100 }}
-                  className="fixed bottom-24 left-4 right-4 bg-white dark:bg-slate-900 p-5 rounded-3xl z-[100] shadow-2xl flex flex-col"
+                  className="fixed bottom-24 left-4 right-4 bg-white dark:bg-slate-900 p-5 rounded-3xl z-[85] shadow-2xl flex flex-col"
                 >
                   <div className="grid grid-cols-2 gap-x-3 gap-y-5">
                     {[
@@ -919,12 +1070,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 e.preventDefault();
                 setUnauthorizedAlert({ isOpen: true, requiredPermission: 'Invoices' });
               } else {
+                setIsMobileDrawerOpen(false);
+                setIsPosSellOpen(false);
+                setIsAllOptionsOpen(false);
                 setIsInvoiceOpen(!isInvoiceOpen);
               }
             }}
             className="flex flex-col items-center gap-0.5 p-1 rounded-lg"
           >
-            <FileText size={22} style={{ color: '#000000' }} className={cn(pathname === '/invoice' ? "font-bold" : "")} />
+            <FileText size={22} className={cn("text-slate-900 dark:text-slate-100", pathname === '/invoice' ? "font-bold" : "")} />
             <span className={cn("text-[10px] font-medium", pathname === '/invoice' ? "text-slate-900 dark:text-white font-bold" : "text-slate-400")}>Invoice</span>
           </button>
           <Link 
