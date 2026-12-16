@@ -148,6 +148,7 @@ function WoodCategoryPageContent() {
       setSubCategories(enrichedSubs);
       setTags(tagsData.map((t: any) => ({
         ...t,
+        woodName: t.wood_name || '',
         buyPrice: t.buy_price,
         sellPrice: t.sell_price
       })));
@@ -212,7 +213,7 @@ function WoodCategoryPageContent() {
     }
   }, [newSubCategory.name, editSubCategoryData?.name, isAddSubCategoryOpen, isEditSubCategoryOpen, detectInventoryCount]);
 
-  const [newTag, setNewTag] = useState<{ name: string; buyPrice: number | string; sellPrice: number | string; color: string }>({ name: '', buyPrice: '', sellPrice: '', color: '#3b82f6' })
+  const [newTag, setNewTag] = useState<{ name: string; woodName: string; buyPrice: number | string; sellPrice: number | string; color: string }>({ name: '', woodName: '', buyPrice: '', sellPrice: '', color: '#3b82f6' })
   
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ isOpen: boolean, type: 'category' | 'subCategory' | 'tag' | null, id: string | null }>({ isOpen: false, type: null, id: null })
   const [mobileView, setMobileView] = useState<'categories' | 'carno' | 'tags'>('categories')
@@ -380,12 +381,15 @@ function WoodCategoryPageContent() {
 
   const handleAddTag = async () => {
     if (isSaving) return
-    if (!newTag.name.trim()) return
+    const trimmedName = newTag.name.trim()
+    if (!trimmedName) return
+    const trimmedWoodName = newTag.woodName.trim()
     const buy_price = parseFloat(String(newTag.buyPrice)) || 0
     const sell_price = parseFloat(String(newTag.sellPrice)) || 0
     const tag = {
       id: `TAG-${Date.now()}`,
-      name: newTag.name,
+      name: trimmedName,
+      wood_name: trimmedWoodName || null,
       buy_price,
       sell_price,
       color: newTag.color || '#3b82f6',
@@ -394,11 +398,29 @@ function WoodCategoryPageContent() {
 
     setIsSaving(true)
     try {
-      const { error } = await supabase.from('wood_category_tag').insert([tag]);
+      let { error } = await supabase.from('wood_category_tag').insert([tag]);
+
+      if (error) {
+        const errMsg = `${error.code || ''} ${error.message || ''}`.toLowerCase()
+        const isMissingWoodNameCol =
+          (errMsg.includes('pgrst204') || errMsg.includes('42703') || errMsg.includes('schema cache')) &&
+          errMsg.includes('wood_name')
+
+        if (isMissingWoodNameCol) {
+          if (!trimmedWoodName) {
+            const { wood_name: _ignored, ...fallbackTag } = tag
+            const fallbackRes = await supabase.from('wood_category_tag').insert([fallbackTag])
+            error = fallbackRes.error
+          } else {
+            throw new Error("Database column 'wood_name' is missing on wood_category_tag. Please run the Supabase SQL update first.")
+          }
+        }
+      }
+
       if (error) throw error;
 
-      setTags([...tags, { ...tag, buyPrice: tag.buy_price, sellPrice: tag.sell_price }])
-      setNewTag({ name: '', buyPrice: '', sellPrice: '', color: '#3b82f6' })
+      setTags([...tags, { ...tag, woodName: trimmedWoodName, buyPrice: tag.buy_price, sellPrice: tag.sell_price }])
+      setNewTag({ name: '', woodName: '', buyPrice: '', sellPrice: '', color: '#3b82f6' })
       setIsAddTagOpen(false)
       toast.success('Tag added')
     } catch (error: any) {
@@ -409,45 +431,81 @@ function WoodCategoryPageContent() {
   }
 
   const openEditTag = (tag: any) => {
-    setEditTagData(tag)
+    setEditTagData({
+      ...tag,
+      woodName: tag.woodName ?? tag.wood_name ?? ''
+    })
     setIsEditTagOpen(true)
   }
 
   const handleUpdateTag = async () => {
     if (isSaving) return
-    if (!editTagData?.name.trim()) return
+    const trimmedName = editTagData?.name?.trim()
+    if (!trimmedName) return
+    const trimmedWoodName = String(editTagData.woodName || '').trim()
     const buy_price = parseFloat(String(editTagData.buyPrice)) || 0
     const sell_price = parseFloat(String(editTagData.sellPrice)) || 0
+    const updatePayload = {
+      name: trimmedName,
+      wood_name: trimmedWoodName || null,
+      buy_price,
+      sell_price,
+      color: editTagData.color,
+      status: editTagData.status
+    }
+
     setIsSaving(true)
     try {
-      const { error } = await supabase
+      let { error } = await supabase
         .from('wood_category_tag')
-        .update({
-          name: editTagData.name,
-          buy_price,
-          sell_price,
-          color: editTagData.color,
-          status: editTagData.status
-        })
+        .update(updatePayload)
         .eq('id', editTagData.id);
-      
+
+      if (error) {
+        const errMsg = `${error.code || ''} ${error.message || ''}`.toLowerCase()
+        const isMissingWoodNameCol =
+          (errMsg.includes('pgrst204') || errMsg.includes('42703') || errMsg.includes('schema cache')) &&
+          errMsg.includes('wood_name')
+
+        if (isMissingWoodNameCol) {
+          if (!trimmedWoodName) {
+            const { wood_name: _ignored, ...fallbackPayload } = updatePayload
+            const fallbackRes = await supabase
+              .from('wood_category_tag')
+              .update(fallbackPayload)
+              .eq('id', editTagData.id)
+            error = fallbackRes.error
+          } else {
+            throw new Error("Database column 'wood_name' is missing on wood_category_tag. Please run the Supabase SQL update first.")
+          }
+        }
+      }
+
       if (error) throw error;
 
       // Auto-update wood inventory items matching this tag
-      const tagName = editTagData.name.trim();
       const { error: invUpdateError } = await supabase
         .from('wood_inventory')
         .update({
           buy_price,
           sell_price
         })
-        .eq('tag', tagName);
+        .eq('tag', trimmedName);
 
       if (invUpdateError) {
         console.error('Error auto-updating wood inventory:', invUpdateError);
       }
 
-      setTags(tags.map((t: any) => t.id === editTagData.id ? { ...editTagData, buyPrice: buy_price, sellPrice: sell_price } : t))
+      setTags(tags.map((t: any) => t.id === editTagData.id ? {
+        ...editTagData,
+        name: trimmedName,
+        wood_name: trimmedWoodName || null,
+        woodName: trimmedWoodName,
+        buy_price,
+        sell_price,
+        buyPrice: buy_price,
+        sellPrice: sell_price
+      } : t))
       setIsEditTagOpen(false)
       toast.success('Tag updated & wood inventory prices auto-updated')
     } catch (error: any) {
@@ -682,30 +740,34 @@ function WoodCategoryPageContent() {
                 <table className="w-full text-left">
                   <thead className="bg-slate-50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider sticky top-0 z-10">
                     <tr>
-                      <th className="px-6 py-3 font-semibold">Tag Name</th>
-                      <th className="px-6 py-3 font-semibold">Buy Price</th>
-                      <th className="px-6 py-3 font-semibold">Sell Price</th>
-                      <th className="px-6 py-3 font-semibold">Status</th>
-                      <th className="px-6 py-3 font-semibold text-right">Actions</th>
+                      <th className="px-5 py-3 font-semibold">Tag Name</th>
+                      <th className="px-5 py-3 font-semibold">Wood Name</th>
+                      <th className="px-5 py-3 font-semibold">Buy Price</th>
+                      <th className="px-5 py-3 font-semibold">Sell Price</th>
+                      <th className="px-5 py-3 font-semibold">Status</th>
+                      <th className="px-5 py-3 font-semibold text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {tags.map((tag: any) => (
                       <tr key={tag.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors group">
-                        <td className="px-6 py-3">
+                        <td className="px-5 py-3">
                           <div className="flex items-center gap-2">
                             {tag.color && (
-                              <div className="w-3 h-3 rounded-full" style={{ backgroundColor: tag.color }}></div>
+                              <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: tag.color }}></div>
                             )}
                             <span className="text-sm font-bold text-slate-900 dark:text-slate-100">{tag.name}</span>
                           </div>
                         </td>
-                        <td className="px-6 py-3 text-sm font-bold text-slate-600 dark:text-slate-400">৳{(tag.buyPrice || 0).toLocaleString()}</td>
-                        <td className="px-6 py-3 text-sm font-bold text-amber-600 dark:text-amber-400">৳{(tag.sellPrice || 0).toLocaleString()}</td>
-                        <td className="px-6 py-3">
+                        <td className="px-5 py-3 text-sm font-medium text-slate-600 dark:text-slate-300">
+                          {tag.woodName || tag.wood_name || <span className="text-slate-400 dark:text-slate-600">—</span>}
+                        </td>
+                        <td className="px-5 py-3 text-sm font-bold text-slate-600 dark:text-slate-400">৳{(tag.buyPrice || 0).toLocaleString()}</td>
+                        <td className="px-5 py-3 text-sm font-bold text-amber-600 dark:text-amber-400">৳{(tag.sellPrice || 0).toLocaleString()}</td>
+                        <td className="px-5 py-3">
                           <span className="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 text-[10px] font-bold rounded uppercase">{tag.status}</span>
                         </td>
-                        <td className="px-6 py-3 text-right">
+                        <td className="px-5 py-3 text-right">
                           <div className="flex items-center justify-end gap-1">
                             <button onClick={() => openEditTag(tag)} className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"><Edit2 size={14} /></button>
                             <button onClick={() => handleDeleteTag(tag.id)} className="p-1.5 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-lg text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 transition-colors"><Trash2 size={14} /></button>
@@ -734,6 +796,11 @@ function WoodCategoryPageContent() {
                         <div className="flex justify-between items-start gap-2">
                           <div className="min-w-0">
                             <h4 className="text-sm font-black text-slate-800 dark:text-slate-100 truncate">{tag.name}</h4>
+                            {(tag.woodName || tag.wood_name) && (
+                              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                                {tag.woodName || tag.wood_name}
+                              </p>
+                            )}
                             <span className="inline-block mt-1 px-1.5 py-0.5 bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400 text-[9px] font-bold rounded uppercase tracking-wider">
                               {tag.status}
                             </span>
@@ -1087,6 +1154,17 @@ function WoodCategoryPageContent() {
                     </div>
                   </div>
                 </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-bold text-slate-700 dark:text-slate-300">Wood Name</label>
+                  <input 
+                    type="text" 
+                    list="wood-category-names-list"
+                    value={newTag.woodName}
+                    onChange={(e) => setNewTag({ ...newTag, woodName: e.target.value })}
+                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 dark:text-slate-100 transition-all text-sm"
+                    placeholder="e.g. Teak, Segun, Mahogany"
+                  />
+                </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <label className="text-sm font-bold text-slate-700 dark:text-slate-300">Buy Price (৳)</label>
@@ -1178,6 +1256,17 @@ function WoodCategoryPageContent() {
                     </div>
                   </div>
                 </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-bold text-slate-700 dark:text-slate-300">Wood Name</label>
+                  <input 
+                    type="text" 
+                    list="wood-category-names-list"
+                    value={editTagData.woodName ?? editTagData.wood_name ?? ''}
+                    onChange={(e) => setEditTagData({ ...editTagData, woodName: e.target.value })}
+                    placeholder="e.g. Teak, Segun, Mahogany"
+                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 dark:text-slate-100 transition-all text-sm"
+                  />
+                </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <label className="text-sm font-bold text-slate-700 dark:text-slate-300">Buy Price (৳)</label>
@@ -1245,7 +1334,7 @@ function WoodCategoryPageContent() {
                 </div>
                 <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Confirm Deletion</h2>
                 <p className="text-slate-500 dark:text-slate-400 text-sm">
-                  Are you sure you want to delete this {deleteConfirmation.type === 'category' ? 'category' : 'Car No'}? This action cannot be undone.
+                  Are you sure you want to delete this {deleteConfirmation.type === 'category' ? 'category' : deleteConfirmation.type === 'tag' ? 'tag' : 'Car No'}? This action cannot be undone.
                 </p>
               </div>
               <div className="p-4 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3 bg-slate-50 dark:bg-slate-800/50">
@@ -1268,6 +1357,12 @@ function WoodCategoryPageContent() {
           </div>
         )}
       </AnimatePresence>
+
+      <datalist id="wood-category-names-list">
+        {categories.map((cat: any) => (
+          <option key={cat.id} value={cat.name} />
+        ))}
+      </datalist>
     </DashboardLayout>
   )
 }

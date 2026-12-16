@@ -386,6 +386,7 @@ CREATE TABLE IF NOT EXISTS public.wood_category_car (
 CREATE TABLE IF NOT EXISTS public.wood_category_tag (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
+  wood_name TEXT,
   buy_price NUMERIC DEFAULT 0,
   sell_price NUMERIC DEFAULT 0,
   color TEXT DEFAULT '#3b82f6',
@@ -504,6 +505,7 @@ ALTER TABLE public.furniture_category ADD COLUMN IF NOT EXISTS org_id UUID;
 ALTER TABLE public.wood_category ADD COLUMN IF NOT EXISTS org_id UUID;
 ALTER TABLE public.wood_category_car ADD COLUMN IF NOT EXISTS org_id UUID;
 ALTER TABLE public.wood_category_tag ADD COLUMN IF NOT EXISTS org_id UUID;
+ALTER TABLE public.wood_category_tag ADD COLUMN IF NOT EXISTS wood_name TEXT;
 ALTER TABLE public.sms_history ADD COLUMN IF NOT EXISTS org_id UUID;
 ALTER TABLE public.make_excel_file ADD COLUMN IF NOT EXISTS org_id UUID;
 
