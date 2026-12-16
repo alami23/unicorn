@@ -482,7 +482,7 @@ export default function MakeExcelPage() {
   }
 
   return (
-    <DashboardLayout subtitle="Prepare your wood inventory data for bulk import.">
+    <DashboardLayout>
       <div className="space-y-6">
         {/* Top Actions */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

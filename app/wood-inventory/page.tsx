@@ -319,8 +319,6 @@ function WoodInventoryPageContent() {
       return a.category.localeCompare(b.category);
     })
 
-  const totalCftRemaining = filteredProducts.reduce((sum, p) => sum + (Number(p.cft) || 0), 0)
-
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target
     const newData = { ...formData, [name]: value }
@@ -509,16 +507,7 @@ function WoodInventoryPageContent() {
   const filteredCarNos = subCategories.filter((sc: any) => sc.category_id === selectedCategoryObj?.id);
 
   return (
-    <DashboardLayout
-      subtitle={
-        <>
-          Total Remaining:{' '}
-          <span className="font-semibold text-amber-600 dark:text-amber-500">
-            {totalCftRemaining.toFixed(2)} CFT
-          </span>
-        </>
-      }
-    >
+    <DashboardLayout>
       <div className="space-y-6">
         {/* Filters & Search */}
         <div className="flex flex-col md:flex-row gap-4 items-center bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">

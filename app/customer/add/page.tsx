@@ -321,14 +321,7 @@ function AddCustomerContent() {
   }
 
   return (
-    <DashboardLayout
-      title={matchedExistingCustomer ? 'Existing Customer' : 'Add New Customer'}
-      subtitle={
-        matchedExistingCustomer
-          ? `Matched profile ${matchedExistingCustomer.id} by phone number`
-          : 'Create a new profile in your business directory'
-      }
-    >
+    <DashboardLayout title={matchedExistingCustomer ? 'Existing Customer' : 'Add New Customer'}>
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="flex items-center justify-between">
           <Link 

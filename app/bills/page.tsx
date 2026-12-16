@@ -428,7 +428,7 @@ function BillsContent() {
   }
 
   return (
-    <DashboardLayout subtitle="Manage expenses, suppliers, and vendor profiles in one place">
+    <DashboardLayout>
       <div className="space-y-6">
         {/* Action Buttons */}
         <div className="flex items-center justify-end gap-2.5 flex-wrap">

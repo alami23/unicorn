@@ -158,12 +158,10 @@ function getDynamicPageTitle(
 export default function DashboardLayout({
   children,
   title,
-  subtitle,
   badge,
 }: {
   children: React.ReactNode
   title?: string
-  subtitle?: React.ReactNode
   badge?: React.ReactNode
 }) {
   const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState(true)
@@ -737,24 +735,14 @@ export default function DashboardLayout({
                 {isDesktopSidebarOpen ? <X size={20} /> : <Menu size={20} />}
               </span>
             </button>
-            <div className="min-w-0 flex flex-col justify-center">
-              <div className="flex items-center gap-2 min-w-0">
-                <h1
-                  id="header-page-title"
-                  className="text-base sm:text-lg lg:text-xl font-display font-bold text-slate-900 dark:text-slate-100 tracking-tight truncate leading-tight"
-                >
-                  {pageTitle}
-                </h1>
-                {badge && <div className="shrink-0">{badge}</div>}
-              </div>
-              {subtitle && (
-                <div
-                  id="header-page-subtitle"
-                  className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate leading-tight mt-0.5"
-                >
-                  {subtitle}
-                </div>
-              )}
+            <div className="flex items-center gap-2 min-w-0">
+              <h1
+                id="header-page-title"
+                className="text-base sm:text-lg lg:text-xl font-display font-bold text-slate-900 dark:text-slate-100 tracking-tight truncate leading-tight"
+              >
+                {pageTitle}
+              </h1>
+              {badge && <div className="shrink-0">{badge}</div>}
             </div>
           </div>
 
