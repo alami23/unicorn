@@ -955,14 +955,17 @@ function InvoicePageContent() {
       }
     >
       <div className="space-y-6">
-        {/* Category Filter Controls & Create Invoice Action */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          {/* Mutually Exclusive Radio Category Filter Controls */}
-          <div className="w-full sm:w-auto flex items-center justify-center sm:justify-start">
+        {/* Unified Responsive Filter & Search Toolbar:
+            - Mobile (< md): Category Pills -> Search -> Status | Date Range | compact '+' icon
+            - Tablet (md to < lg): Top row [Category Pills (left) ... Status | Date Range | Create Invoice (right)], Bottom row [Full-width Search]
+            - Desktop (lg+): Single row [Category Pills | Search (flex-1) | Status | Date Range | Create Invoice] */}
+        <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col gap-3">
+          <div className="flex flex-col md:flex-row md:flex-wrap lg:flex-nowrap md:justify-between lg:justify-start items-stretch md:items-center gap-3 lg:gap-2.5 xl:gap-3">
+            {/* Category Filter Pills (Mobile: Row 1 above Search | Tablet: Row 1 Left | Desktop: Inline Left of Search) */}
             <div
               role="radiogroup"
               aria-label="Invoice categories"
-              className="flex items-center justify-center bg-slate-100 dark:bg-slate-800/80 p-1 rounded-2xl border border-slate-200/80 dark:border-slate-700/60 shadow-inner w-full max-w-xs sm:max-w-sm md:w-fit gap-1"
+              className="order-1 flex items-center justify-center bg-slate-100 dark:bg-slate-800/80 p-1 rounded-2xl border border-slate-200/80 dark:border-slate-700/60 shadow-inner w-full md:w-auto shrink-0 gap-1"
             >
               <button
                 type="button"
@@ -971,7 +974,7 @@ function InvoicePageContent() {
                 onClick={() => handleSelectCategoryFilter('All')}
                 title="Show all invoices"
                 className={cn(
-                  "flex-1 md:flex-initial flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 whitespace-nowrap cursor-pointer",
+                  "flex-1 md:flex-initial flex items-center justify-center gap-1.5 px-2.5 xl:px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 whitespace-nowrap cursor-pointer",
                   activeTab === 'All'
                     ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm"
                     : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
@@ -987,7 +990,7 @@ function InvoicePageContent() {
                 onClick={() => handleSelectCategoryFilter('Furniture')}
                 title="Show Furniture invoices only"
                 className={cn(
-                  "flex-1 md:flex-initial flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 whitespace-nowrap cursor-pointer",
+                  "flex-1 md:flex-initial flex items-center justify-center gap-1.5 px-2.5 xl:px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 whitespace-nowrap cursor-pointer",
                   activeTab === 'Furniture'
                     ? "bg-white dark:bg-slate-900 text-purple-700 dark:text-purple-300 shadow-sm"
                     : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
@@ -1003,7 +1006,7 @@ function InvoicePageContent() {
                 onClick={() => handleSelectCategoryFilter('Wood')}
                 title="Show Wood invoices only"
                 className={cn(
-                  "flex-1 md:flex-initial flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 whitespace-nowrap cursor-pointer",
+                  "flex-1 md:flex-initial flex items-center justify-center gap-1.5 px-2.5 xl:px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 whitespace-nowrap cursor-pointer",
                   activeTab === 'Wood'
                     ? "bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-300 shadow-sm"
                     : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
@@ -1013,90 +1016,91 @@ function InvoicePageContent() {
                 <span>Wood</span>
               </button>
             </div>
-          </div>
 
-          {/* '+ Create Invoice' button */}
-          <div className="flex items-center justify-end">
-            <button 
-              onClick={() => setIsCreateModalOpen(true)}
-              className="flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2 bg-amber-600 text-white rounded-xl text-xs sm:text-sm font-semibold hover:bg-amber-700 transition-all shadow-lg shadow-amber-600/20 whitespace-nowrap"
-            >
-              <Plus size={16} className="shrink-0" />
-              <span>Create Invoice</span>
-            </button>
-          </div>
-        </div>
+            {/* Search Input (Mobile: Row 2 | Tablet: Row 2 full-width | Desktop: Inline center flex-1) */}
+            <div className="order-2 md:order-3 lg:order-2 relative w-full md:basis-full lg:basis-auto lg:flex-1 min-w-0">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+              <input 
+                type="text" 
+                placeholder="Search by invoice ID or customer name..." 
+                className="w-full pl-10 pr-8 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 dark:text-slate-100 transition-all text-sm"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+              {searchTerm && (
+                <button 
+                  type="button"
+                  onClick={() => setSearchTerm('')} 
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
 
-        {/* Filter and Search Toolbar */}
-        <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row gap-4 items-center">
-          <div className="relative flex-1 w-full">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-            <input 
-              type="text" 
-              placeholder="Search by invoice ID or customer name..." 
-              className="w-full pl-10 pr-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 dark:text-slate-100 transition-all text-sm"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-            {searchTerm && (
-              <button 
-                onClick={() => setSearchTerm('')} 
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+            {/* Status Filter, Date Range Selector & Create Invoice Button (Mobile: Row 3 with compact '+' icon | Tablet: Row 1 Right | Desktop: Inline Right) */}
+            <div className="order-3 md:order-2 lg:order-3 flex items-center gap-2 w-full md:w-auto shrink-0">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="flex-1 md:flex-none min-w-0 flex items-center justify-center gap-1.5 xl:gap-2 px-2.5 lg:px-3 xl:px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs xl:text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors whitespace-nowrap cursor-pointer">
+                    <Filter size={15} className="shrink-0 xl:w-4 xl:h-4" /> 
+                    <span className="truncate">{selectedStatusFilter === 'All' ? 'All Status' : selectedStatusFilter}</span>
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-40">
+                  <DropdownMenuItem onClick={() => setSelectedStatusFilter('All')}>All Status</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedStatusFilter('Paid')}>Paid</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedStatusFilter('Partial')}>Partial</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedStatusFilter('Due')}>Due</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="flex-1 md:flex-none min-w-0 flex items-center justify-center gap-1.5 xl:gap-2 px-2.5 lg:px-3 xl:px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs xl:text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors whitespace-nowrap cursor-pointer">
+                    <Calendar size={15} className="shrink-0 xl:w-4 xl:h-4" /> 
+                    <span className="truncate">{selectedDateRange === 'All time' ? 'Date Range' : selectedDateRange}</span>
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-52">
+                  <DropdownMenuItem onClick={() => setSelectedDateRange('All time')}>All time</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedDateRange('Today')}>Today</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedDateRange('Last 7 Days')}>Last 7 Days</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedDateRange('This Month')}>This Month</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedDateRange('Custom')}>Custom Date</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <button
+                type="button"
+                onClick={() => setIsCreateModalOpen(true)}
+                aria-label="Create Invoice"
+                title="Create Invoice"
+                className="flex items-center justify-center gap-1.5 xl:gap-2 w-9 h-9 sm:w-10 sm:h-10 md:w-auto md:h-auto md:px-3 lg:px-3.5 xl:px-4 md:py-2 bg-amber-600 text-white rounded-xl text-xs xl:text-sm font-semibold hover:bg-amber-700 transition-all shadow-md md:shadow-lg shadow-amber-600/20 active:scale-95 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <X size={14} />
+                <Plus size={18} className="shrink-0 md:w-4 md:h-4" />
+                <span className="hidden md:inline">Create Invoice</span>
               </button>
-            )}
+            </div>
           </div>
-          <div className="grid grid-cols-2 md:flex items-center gap-2 w-full md:w-auto">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button className="flex items-center justify-center gap-2 px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
-                  <Filter size={16} className="shrink-0" /> 
-                  <span className="truncate">{selectedStatusFilter === 'All' ? 'All Status' : selectedStatusFilter}</span>
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-40">
-                <DropdownMenuItem onClick={() => setSelectedStatusFilter('All')}>All Status</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setSelectedStatusFilter('Paid')}>Paid</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setSelectedStatusFilter('Partial')}>Partial</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setSelectedStatusFilter('Due')}>Due</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button className="flex items-center justify-center gap-2 px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
-                  <Calendar size={16} className="shrink-0" /> 
-                  <span className="truncate">{selectedDateRange === 'All time' ? 'Date Range' : selectedDateRange}</span>
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-52">
-                <DropdownMenuItem onClick={() => setSelectedDateRange('All time')}>All time</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setSelectedDateRange('Today')}>Today</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setSelectedDateRange('Last 7 Days')}>Last 7 Days</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setSelectedDateRange('This Month')}>This Month</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setSelectedDateRange('Custom')}>Custom Date</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            {selectedDateRange === 'Custom' && (
-              <div className="col-span-2 md:col-span-1 flex items-center gap-2 w-full md:w-auto">
-                <input 
-                  type="date" 
-                  value={startDate} 
-                  onChange={e => setStartDate(e.target.value)}
-                  className="w-full md:w-auto px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 outline-none focus:border-amber-500"
-                />
-                <span className="text-slate-500 text-sm font-medium">to</span>
-                <input 
-                  type="date" 
-                  value={endDate} 
-                  onChange={e => setEndDate(e.target.value)}
-                  className="w-full md:w-auto px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 outline-none focus:border-amber-500"
-                />
-              </div>
-            )}
-          </div>
+          {selectedDateRange === 'Custom' && (
+            <div className="flex items-center justify-end gap-2 w-full pt-2 border-t border-slate-100 dark:border-slate-800">
+              <input 
+                type="date" 
+                value={startDate} 
+                onChange={e => setStartDate(e.target.value)}
+                className="w-full sm:w-auto px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 outline-none focus:border-amber-500"
+              />
+              <span className="text-slate-500 text-sm font-medium">to</span>
+              <input 
+                type="date" 
+                value={endDate} 
+                onChange={e => setEndDate(e.target.value)}
+                className="w-full sm:w-auto px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 outline-none focus:border-amber-500"
+              />
+            </div>
+          )}
         </div>
 
         {/* Invoice List Container */}
