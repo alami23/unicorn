@@ -142,10 +142,15 @@ export async function POST(req: NextRequest) {
     });
 
     const itemsTable = foundTable === 'furniture_invoices' ? 'furniture_invoice_items' : 'wood_invoice_items';
-    const { data: itemsData } = await tenantClient
-      .from(itemsTable)
-      .select('*')
-      .eq('invoice_id', foundInvoice.id);
+    const [{ data: itemsData }, woodTagsRes] = await Promise.all([
+      tenantClient
+        .from(itemsTable)
+        .select('*')
+        .eq('invoice_id', foundInvoice.id),
+      foundTable === 'wood_invoices'
+        ? tenantClient.from('wood_category_tag').select('*')
+        : Promise.resolve({ data: null })
+    ]);
 
     // 4. Fetch business profile settings
     let businessSettings: any = null;
@@ -223,7 +228,14 @@ export async function POST(req: NextRequest) {
         carNo: item.car_no || item.carNo
       })),
       payments,
-      business: businessSettings
+      business: businessSettings,
+      woodTags: Array.isArray(woodTagsRes?.data)
+        ? woodTagsRes.data.map((t: any) => ({
+            name: String(t.name || '').trim(),
+            wood_name: String(t.wood_name || '').trim(),
+            sell_price: Number(t.sell_price || 0)
+          }))
+        : []
     };
 
     return NextResponse.json({

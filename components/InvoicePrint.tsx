@@ -15,7 +15,15 @@ interface InvoicePrintProps {
 function InvoicePrint({ invoice, size }: InvoicePrintProps) {
   // Synchronous initialization ensures zero render delay on frame 0
   const [settings, setSettings] = useState<any>(() => getSynchronousSettings())
-  const [savedTags, setSavedTags] = useState<Array<{ name: string; sell_price: number }>>([])
+  const [savedTags, setSavedTags] = useState<Array<{ name: string; wood_name: string; sell_price: number }>>(() =>
+    Array.isArray(invoice?.woodTags)
+      ? invoice.woodTags.map((t: any) => ({
+          name: String(t.name || '').trim(),
+          wood_name: String(t.wood_name || '').trim(),
+          sell_price: Number(t.sell_price || 0)
+        }))
+      : []
+  )
 
   let currentUserId: string | null = null;
   if (typeof window !== 'undefined') {
@@ -39,16 +47,17 @@ function InvoicePrint({ invoice, size }: InvoicePrintProps) {
             .maybeSingle(),
           supabase
             .from('wood_category_tag')
-            .select('name, sell_price')
+            .select('*')
         ])
         
         if (isMounted && settingsRes.data && settingsRes.data.settings) {
           setSettings(settingsRes.data.settings)
           setSynchronousSettings(settingsRes.data.settings, currentUserId || undefined)
         }
-        if (isMounted && tagsRes.data) {
+        if (isMounted && tagsRes.data && tagsRes.data.length > 0) {
           setSavedTags(tagsRes.data.map((t: any) => ({
             name: String(t.name || '').trim(),
+            wood_name: String(t.wood_name || '').trim(),
             sell_price: Number(t.sell_price || 0)
           })))
         }
@@ -97,13 +106,24 @@ function InvoicePrint({ invoice, size }: InvoicePrintProps) {
     return str
   }
 
+  const effectiveTags: Array<{ name: string; wood_name: string; sell_price: number }> =
+    savedTags.length > 0
+      ? savedTags
+      : (Array.isArray(invoice?.woodTags)
+          ? invoice.woodTags.map((t: any) => ({
+              name: String(t.name || '').trim(),
+              wood_name: String(t.wood_name || '').trim(),
+              sell_price: Number(t.sell_price || 0)
+            }))
+          : [])
+
   const resolveItemTag = (item: any) => {
     const direct = formatTagDisplay(item?.tag)
     if (direct !== '-') return direct
-    if (isWood && savedTags.length > 0) {
+    if (isWood && effectiveTags.length > 0) {
       const priceVal = Number(item?.sellPrice ?? item?.price ?? 0)
       if (priceVal > 0) {
-        const matched = savedTags.find(
+        const matched = effectiveTags.find(
           t => Number(t.sell_price) > 0 && Math.abs(Number(t.sell_price) - priceVal) < 0.01
         )
         if (matched?.name) return formatTagDisplay(matched.name)
@@ -146,15 +166,57 @@ function InvoicePrint({ invoice, size }: InvoicePrintProps) {
     : (invoice.discount || 0))
   const totalOrderAmount = Math.round(itemsSubtotal - discountAmount + (invoice.deliveryCharge || 0))
 
+  const resolveGroupName = (tagDisplay: string, groupItems: any[]): string => {
+    if (tagDisplay && tagDisplay !== '-' && effectiveTags.length > 0) {
+      const matchedByTag = effectiveTags.find(
+        (t: { name: string; wood_name: string }) =>
+          t.name.toUpperCase() === tagDisplay.toUpperCase() && t.wood_name
+      )
+      if (matchedByTag?.wood_name) return matchedByTag.wood_name
+    }
+
+    for (const it of groupItems) {
+      const directWood = String(it?.woodName || it?.wood_name || it?.category || '').trim()
+      if (directWood) return directWood
+    }
+
+    if (effectiveTags.length > 0) {
+      for (const it of groupItems) {
+        const priceVal = Number(it?.sellPrice ?? it?.price ?? 0)
+        if (priceVal > 0) {
+          const matchedByPrice = effectiveTags.find(
+            (t: { sell_price: number; wood_name: string }) =>
+              Number(t.sell_price) > 0 && Math.abs(Number(t.sell_price) - priceVal) < 0.01 && t.wood_name
+          )
+          if (matchedByPrice?.wood_name) return matchedByPrice.wood_name
+        }
+      }
+    }
+
+    const uniqueNames = Array.from(
+      new Set(
+        groupItems
+          .map((it) => String(it?.name || '').trim())
+          .filter(Boolean)
+      )
+    )
+    if (uniqueNames.length === 1) {
+      return uniqueNames[0]
+    }
+
+    return '-'
+  }
+
   // Group items by tag for POS 2 format
   const tagGroups = (() => {
-    const groupsMap = new Map<string, { tag: string; items: any[]; totalQty: number; totalCft: number; totalAmount: number }>()
+    const groupsMap = new Map<string, { tag: string; name: string; items: any[]; totalQty: number; totalCft: number; totalAmount: number }>()
     items.forEach((item: any) => {
       const displayTag = formatTagDisplay(item.tag)
       const tagKey = displayTag === '-' ? '-' : displayTag.toUpperCase()
       if (!groupsMap.has(tagKey)) {
         groupsMap.set(tagKey, {
           tag: tagKey,
+          name: '-',
           items: [],
           totalQty: 0,
           totalCft: 0,
@@ -167,7 +229,10 @@ function InvoicePrint({ invoice, size }: InvoicePrintProps) {
       group.totalCft += Number(item.cft) || 0
       group.totalAmount += Number(item.total) || 0
     })
-    const allGroups = Array.from(groupsMap.values())
+    const allGroups = Array.from(groupsMap.values()).map((group) => ({
+      ...group,
+      name: resolveGroupName(group.tag, group.items)
+    }))
     const namedGroups = allGroups.filter(g => g.tag !== '-')
     const untaggedGroups = allGroups.filter(g => g.tag === '-')
     return [...namedGroups, ...untaggedGroups]
@@ -228,12 +293,13 @@ function InvoicePrint({ invoice, size }: InvoicePrintProps) {
         <table className="w-full mb-[12px] border-collapse text-black">
           <thead>
             {isPOS2 ? (
-              <tr className="border-y-[1.5px] border-black text-[10px] uppercase font-black leading-[1]">
-                <th className="py-[6px] text-center w-[24px]">NO</th>
-                <th className="py-[6px] text-left pl-[4px]">TAG</th>
-                <th className="py-[6px] text-center w-[48px]">PCS</th>
-                <th className="py-[6px] text-center w-[64px]">CFT</th>
-                <th className="py-[6px] text-right w-[64px]">TOTAL</th>
+              <tr className="border-y-[1.5px] border-black text-[9.5px] uppercase font-black leading-[1]">
+                <th className="py-[6px] text-center w-[20px]">NO</th>
+                <th className="py-[6px] text-left pl-[3px] pr-[3px]">NAME</th>
+                <th className="py-[6px] text-center w-[34px] px-[2px]">TAG</th>
+                <th className="py-[6px] text-center w-[38px]">PCS</th>
+                <th className="py-[6px] text-center w-[54px]">CFT</th>
+                <th className="py-[6px] text-right w-[60px]">TOTAL</th>
               </tr>
             ) : (
               <tr className="border-y-[1.5px] border-black text-[10px] uppercase font-black leading-[1]">
@@ -249,18 +315,21 @@ function InvoicePrint({ invoice, size }: InvoicePrintProps) {
           <tbody>
             {isPOS2 ? (
               tagGroups.map((group, idx) => (
-                <tr key={`pos2-group-${group.tag}-${idx}`} className="text-[10px] border-b-[1px] border-slate-200 last:border-b-0 text-black leading-[1.2]">
+                <tr key={`pos2-group-${group.tag}-${idx}`} className="text-[9.5px] border-b-[1px] border-slate-200 last:border-b-0 text-black leading-[1.2]">
                   <td className="py-[8px] text-center font-bold align-top">{idx + 1}</td>
-                  <td className="py-[8px] pr-[4px] pl-[4px] font-bold text-black uppercase align-top">
+                  <td className="py-[8px] pl-[3px] pr-[3px] font-bold text-black align-top break-words">
+                    {group.name}
+                  </td>
+                  <td className="py-[8px] px-[2px] text-center font-bold text-black uppercase align-top">
                     {group.tag}
                   </td>
-                  <td className="py-[8px] text-center font-bold text-black uppercase align-top">
+                  <td className="py-[8px] text-center font-bold text-black uppercase align-top whitespace-nowrap">
                     {group.totalQty} PCS
                   </td>
-                  <td className="py-[8px] text-center font-bold text-black align-top">
+                  <td className="py-[8px] text-center font-bold text-black align-top whitespace-nowrap">
                     {group.totalCft.toFixed(4)}
                   </td>
-                  <td className="py-[8px] text-right font-black text-black align-top">
+                  <td className="py-[8px] text-right font-black text-black align-top whitespace-nowrap">
                     ৳{Number(group.totalAmount || 0).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 3 })}
                   </td>
                 </tr>
