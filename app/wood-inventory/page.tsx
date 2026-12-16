@@ -509,19 +509,19 @@ function WoodInventoryPageContent() {
   const filteredCarNos = subCategories.filter((sc: any) => sc.category_id === selectedCategoryObj?.id);
 
   return (
-    <DashboardLayout>
+    <DashboardLayout
+      subtitle={
+        <>
+          Total Remaining:{' '}
+          <span className="font-semibold text-amber-600 dark:text-amber-500">
+            {totalCftRemaining.toFixed(2)} CFT
+          </span>
+        </>
+      }
+    >
       <div className="space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between gap-4 mb-[10px]">
-          <div>
-            <h1 className="text-2xl font-display font-bold text-slate-900 dark:text-slate-100">Wood Inventory</h1>
-          </div>
-          <div className="text-right">
-            <p className="text-[11px] sm:text-sm text-slate-500 dark:text-slate-400">
-              <span className="hidden sm:inline">Total Remaining: </span>
-              <span className="font-semibold text-amber-600 dark:text-amber-500 text-sm sm:text-base">{totalCftRemaining.toFixed(2)} CFT</span>
-            </p>
-          </div>
+        {/* Filters & Search */}
+        <div className="flex flex-col md:flex-row gap-4 items-center bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
           <input 
             type="file" 
             accept=".xlsx, .xls, .csv" 
@@ -529,10 +529,6 @@ function WoodInventoryPageContent() {
             ref={fileInputRef}
             onChange={handleImport}
           />
-        </div>
-
-        {/* Filters & Search */}
-        <div className="flex flex-col md:flex-row gap-4 items-center bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
           <div className="flex items-center gap-2 w-full md:w-auto">
             <select
               value={selectedCarFilter}

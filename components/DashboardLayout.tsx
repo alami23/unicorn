@@ -109,7 +109,63 @@ import PrefetchManager from '@/components/PrefetchManager'
 import { prefetchRouteData, resetRoutePrefetchHistory } from '@/lib/routePrefetcher'
 import { clearTenantDataCache } from '@/lib/supabaseCache'
 
-export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+const ROUTE_TITLE_MAP: Record<string, string> = {
+  '/': 'Dashboard',
+  '/solo-wood': 'Solo Wood',
+  '/pos-wood': 'POS Wood',
+  '/pos-furniture': 'POS Furniture',
+  '/invoice': 'Invoices',
+  '/customer': 'Customer',
+  '/customer/add': 'Add New Customer',
+  '/customer-statement': 'Customer Statement',
+  '/bills': 'Bills & Vendors',
+  '/furniture-inventory': 'Furniture Inventory',
+  '/wood-inventory': 'Wood Inventory',
+  '/wood-inventory/make-excel': 'Make Excel File',
+  '/furniture-category': 'Furniture Categories',
+  '/wood-category': 'Wood Category',
+  '/staff': 'Staff',
+  '/staff-statement': 'Staff Statement',
+  '/transactions': 'Financial Transactions',
+  '/sms': 'SMS',
+  '/reports': 'Business Reports',
+  '/settings': 'Settings',
+}
+
+function getDynamicPageTitle(
+  pathname: string | null,
+  searchParams: ReturnType<typeof useSearchParams>,
+  explicitTitle?: string
+): string {
+  if (explicitTitle && explicitTitle.trim()) return explicitTitle.trim()
+  const path = (pathname || '/').replace(/\/+$/, '') || '/'
+
+  if (path === '/invoice') {
+    const typeParam = (searchParams?.get('type') || '').trim().toLowerCase()
+    if (typeParam === 'furniture') return 'Furniture Invoices'
+    if (typeParam === 'wood') return 'Wood Invoices'
+    return 'Invoices'
+  }
+
+  if (ROUTE_TITLE_MAP[path]) return ROUTE_TITLE_MAP[path]
+
+  const segment = path.split('/').filter(Boolean).pop() || 'Dashboard'
+  return segment
+    .replace(/[-_]+/g, ' ')
+    .replace(/\b\w/g, (ch) => ch.toUpperCase())
+}
+
+export default function DashboardLayout({
+  children,
+  title,
+  subtitle,
+  badge,
+}: {
+  children: React.ReactNode
+  title?: string
+  subtitle?: React.ReactNode
+  badge?: React.ReactNode
+}) {
   const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState(true)
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
@@ -126,6 +182,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const { user, logout, businessName, businessLogo, businessLogoX, businessLogoY, businessLogoZoom, userRole } = useAuth()
   const [dbStatus, setDbStatus] = useState<'checking' | 'connected' | 'error'>('checking')
   const [isRefreshing, setIsRefreshing] = useState(false)
+  const pageTitle = getDynamicPageTitle(pathname, searchParams, title)
 
   const checkDb = async (forceClearCache = false) => {
     setIsRefreshing(true)
@@ -661,12 +718,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       {/* Main Content */}
       <main className="flex-1 flex flex-col min-w-0 bg-slate-50/50 dark:bg-black max-w-full overflow-x-clip">
         {/* Top Navbar */}
-        <header className="h-[62px] bg-white/80 dark:bg-slate-950/80 backdrop-blur-xl border-b border-slate-100 dark:border-slate-800/50 flex items-center justify-between px-4 sm:px-6 lg:px-10 sticky top-0 z-[50]">
-          <div className="flex items-center gap-4 sm:gap-6">
+        <header className="h-[62px] bg-white/80 dark:bg-slate-950/80 backdrop-blur-xl border-b border-slate-100 dark:border-slate-800/50 flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-10 sticky top-0 z-[50]">
+          <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
             <button
               type="button"
               onClick={handleMenuToggle}
-              className="p-2.5 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-900 rounded-xl transition-colors active:scale-95 border border-transparent hover:border-slate-200 dark:hover:border-slate-800 flex items-center justify-center"
+              className="p-2.5 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-900 rounded-xl transition-colors active:scale-95 border border-transparent hover:border-slate-200 dark:hover:border-slate-800 flex items-center justify-center shrink-0"
               aria-label={isMobileDrawerOpen ? 'Close menu' : 'Toggle menu'}
               aria-expanded={isMobileDrawerOpen || isDesktopSidebarOpen}
               id="menu-button"
@@ -680,9 +737,28 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 {isDesktopSidebarOpen ? <X size={20} /> : <Menu size={20} />}
               </span>
             </button>
+            <div className="min-w-0 flex flex-col justify-center">
+              <div className="flex items-center gap-2 min-w-0">
+                <h1
+                  id="header-page-title"
+                  className="text-base sm:text-lg lg:text-xl font-display font-bold text-slate-900 dark:text-slate-100 tracking-tight truncate leading-tight"
+                >
+                  {pageTitle}
+                </h1>
+                {badge && <div className="shrink-0">{badge}</div>}
+              </div>
+              {subtitle && (
+                <div
+                  id="header-page-subtitle"
+                  className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate leading-tight mt-0.5"
+                >
+                  {subtitle}
+                </div>
+              )}
+            </div>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2.5 sm:gap-4 shrink-0">
             <div 
               onClick={() => checkDb(true)}
               className={cn(

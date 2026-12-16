@@ -380,21 +380,18 @@ function CustomerStatementContent() {
   return (
     <DashboardLayout>
       <div className="space-y-6 print:space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 print:hidden">
-          <div className="flex items-center gap-4">
-            <Link href="/customer" className="p-2 hover:bg-white dark:hover:bg-slate-800 rounded-xl border border-transparent hover:border-slate-200 dark:hover:border-slate-700 transition-all text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">
-              <ChevronLeft size={20} />
-            </Link>
-            <div className="mt-0 -mb-[2px]">
-              <h1 className="text-2xl font-display font-bold text-slate-900 dark:text-slate-100">Customer Statement</h1>
-            </div>
-          </div>
-          <div className="flex gap-3">
-          </div>
+        <div className="flex items-center justify-between gap-4 print:hidden">
+          <Link
+            href="/customer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 hover:bg-white dark:hover:bg-slate-800 rounded-xl border border-transparent hover:border-slate-200 dark:hover:border-slate-700 transition-all text-sm font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+          >
+            <ChevronLeft size={18} />
+            <span>Back to Customers</span>
+          </Link>
         </div>
 
         {/* Customer Selector & Date Filter */}
-        <div className="flex flex-col gap-3.5 bg-slate-50/60 dark:bg-slate-900/40 p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800/85 shadow-sm print:hidden w-full lg:flex-row lg:items-center lg:gap-4 lg:p-3 lg:rounded-[2rem] -mt-[19px]">
+        <div className="flex flex-col gap-3.5 bg-slate-50/60 dark:bg-slate-900/40 p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800/85 shadow-sm print:hidden w-full lg:flex-row lg:items-center lg:gap-4 lg:p-3 lg:rounded-[2rem]">
           <div className="relative w-full lg:flex-1 lg:min-w-0">
             <div 
               className={cn(

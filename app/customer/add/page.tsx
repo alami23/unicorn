@@ -321,27 +321,23 @@ function AddCustomerContent() {
   }
 
   return (
-    <DashboardLayout>
+    <DashboardLayout
+      title={matchedExistingCustomer ? 'Existing Customer' : 'Add New Customer'}
+      subtitle={
+        matchedExistingCustomer
+          ? `Matched profile ${matchedExistingCustomer.id} by phone number`
+          : 'Create a new profile in your business directory'
+      }
+    >
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Link 
-              href="/customer"
-              className="p-2 hover:bg-white dark:hover:bg-slate-800 rounded-xl border border-transparent hover:border-slate-200 dark:hover:border-slate-700 transition-all text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
-            >
-              <ArrowLeft size={20} />
-            </Link>
-            <div>
-              <h1 className="text-2xl font-display font-bold text-slate-900 dark:text-slate-100">
-                {matchedExistingCustomer ? 'Existing Customer' : 'Add New Customer'}
-              </h1>
-              <p className="text-slate-500 dark:text-slate-400 text-sm">
-                {matchedExistingCustomer
-                  ? `Matched profile ${matchedExistingCustomer.id} by phone number`
-                  : 'Create a new profile in your business directory'}
-              </p>
-            </div>
-          </div>
+          <Link 
+            href="/customer"
+            className="inline-flex items-center gap-2 px-3 py-2 hover:bg-white dark:hover:bg-slate-800 rounded-xl border border-transparent hover:border-slate-200 dark:hover:border-slate-700 transition-all text-sm font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+          >
+            <ArrowLeft size={18} />
+            <span>Back to Customers</span>
+          </Link>
         </div>
 
         <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">

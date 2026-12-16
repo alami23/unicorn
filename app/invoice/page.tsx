@@ -978,58 +978,40 @@ function InvoicePageContent() {
   }
 
   return (
-    <DashboardLayout>
+    <DashboardLayout
+      title={activeTab === 'All' ? 'Invoices' : `${activeTab} Invoices`}
+      subtitle={
+        isAllSelected ? (
+          <>
+            {totalCount} total invoice{totalCount === 1 ? '' : 's'} recorded
+            {categoryCounts && typeof categoryCounts.Furniture === 'number' && typeof categoryCounts.Wood === 'number' && (
+              <span className="ml-1.5 text-slate-400 dark:text-slate-500">
+                ({categoryCounts.Furniture} Furniture · {categoryCounts.Wood} Wood)
+              </span>
+            )}
+          </>
+        ) : (
+          `${totalCount} total ${activeTab.toLowerCase()} invoice${totalCount === 1 ? '' : 's'} recorded`
+        )
+      }
+      badge={
+        isValidating ? (
+          <span className="flex items-center gap-1 text-[11px] font-medium text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 px-2 py-0.5 rounded-full animate-pulse">
+            <RotateCw size={10} className="animate-spin" />
+            Syncing
+          </span>
+        ) : undefined
+      }
+    >
       <div className="space-y-6">
-        {/* Header with Title, Tabs, and Create Invoice Button */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 -mt-2">
-          {/* Top row on mobile: Title & Count on left, '+ Create Invoice' button aligned further to the right */}
-          <div className="flex items-center justify-between w-full md:w-auto gap-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-display font-bold text-slate-900 dark:text-slate-100">
-                  {activeTab === 'All' ? 'Invoices' : `${activeTab} Invoices`}
-                </h1>
-                {isValidating && (
-                  <span className="flex items-center gap-1 text-[11px] font-medium text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 px-2 py-0.5 rounded-full animate-pulse">
-                    <RotateCw size={10} className="animate-spin" />
-                    Syncing
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                {isAllSelected ? (
-                  <>
-                    {totalCount} total invoice{totalCount === 1 ? '' : 's'} recorded
-                    {categoryCounts && typeof categoryCounts.Furniture === 'number' && typeof categoryCounts.Wood === 'number' && (
-                      <span className="ml-1.5 text-slate-400 dark:text-slate-500">
-                        ({categoryCounts.Furniture} Furniture · {categoryCounts.Wood} Wood)
-                      </span>
-                    )}
-                  </>
-                ) : (
-                  `${totalCount} total ${activeTab.toLowerCase()} invoice${totalCount === 1 ? '' : 's'} recorded`
-                )}
-              </p>
-            </div>
-
-            {/* Mobile-only '+ Create Invoice' button aligned further to the right */}
-            <div className="md:hidden flex items-center justify-end">
-              <button 
-                onClick={() => setIsCreateModalOpen(true)}
-                className="flex items-center justify-center gap-1.5 px-3.5 py-2 bg-amber-600 text-white rounded-xl text-xs sm:text-sm font-semibold hover:bg-amber-700 transition-all shadow-md shadow-amber-600/20 whitespace-nowrap"
-              >
-                <Plus size={15} className="shrink-0" />
-                <span>Create Invoice</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Non-mutually-exclusive Category Filter Controls: Centered on mobile, inline on desktop */}
-          <div className="w-full md:w-auto flex items-center justify-center">
+        {/* Category Filter Controls & Create Invoice Action */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          {/* Non-mutually-exclusive Category Filter Controls */}
+          <div className="w-full sm:w-auto flex items-center justify-center sm:justify-start">
             <div
               role="group"
               aria-label="Invoice categories"
-              className="flex items-center justify-center bg-slate-100 dark:bg-slate-800/80 p-1 rounded-2xl border border-slate-200/80 dark:border-slate-700/60 shadow-inner w-full max-w-xs sm:max-w-sm md:w-fit mx-auto md:mx-0 gap-1"
+              className="flex items-center justify-center bg-slate-100 dark:bg-slate-800/80 p-1 rounded-2xl border border-slate-200/80 dark:border-slate-700/60 shadow-inner w-full max-w-xs sm:max-w-sm md:w-fit gap-1"
             >
               <button
                 type="button"
@@ -1097,11 +1079,11 @@ function InvoicePageContent() {
             </div>
           </div>
 
-          {/* Desktop '+ Create Invoice' button */}
-          <div className="hidden md:flex items-center gap-2">
+          {/* '+ Create Invoice' button */}
+          <div className="flex items-center justify-end">
             <button 
               onClick={() => setIsCreateModalOpen(true)}
-              className="flex items-center justify-center gap-2 px-4 py-2 bg-amber-600 text-white rounded-xl text-sm font-semibold hover:bg-amber-700 transition-all shadow-lg shadow-amber-600/20 whitespace-nowrap"
+              className="flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2 bg-amber-600 text-white rounded-xl text-xs sm:text-sm font-semibold hover:bg-amber-700 transition-all shadow-lg shadow-amber-600/20 whitespace-nowrap"
             >
               <Plus size={16} className="shrink-0" />
               <span>Create Invoice</span>

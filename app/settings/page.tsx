@@ -1437,17 +1437,12 @@ function SettingsPageContent() {
     <>
       <DashboardLayout>
         <div className="space-y-6 max-w-5xl mx-auto">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h1 className="text-2xl font-display font-bold text-slate-900 dark:text-slate-100">
-                Settings
-              </h1>
-            </div>
+          <div className="flex items-center justify-end gap-4">
             {isAdminOrSuperAdmin ? (
               <button
                 onClick={handleSave}
                 disabled={isSavingSettings}
-                className="flex items-center justify-center gap-2 px-6 py-3 bg-amber-600 text-white rounded-xl font-semibold hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none transition-all shadow-lg shadow-amber-600/20 max-sm:w-[180px] max-sm:-mt-[45px] max-sm:ml-[155px] -mt-[10px] -mb-[5px] sm:w-auto sm:ml-0"
+                className="flex items-center justify-center gap-2 px-6 py-2.5 bg-amber-600 text-white rounded-xl font-semibold hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none transition-all shadow-lg shadow-amber-600/20"
               >
                 {isSavingSettings ? (
                   <>
@@ -1460,7 +1455,7 @@ function SettingsPageContent() {
                 )}
               </button>
             ) : (
-              <div className="flex items-center justify-center gap-2 px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 max-sm:w-[180px] max-sm:-mt-[45px] max-sm:ml-[155px] -mt-[10px] -mb-[5px] sm:w-auto sm:ml-0">
+              <div className="flex items-center justify-center gap-2 px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700">
                 <Shield size={14} /> Read-Only Mode
               </div>
             )}

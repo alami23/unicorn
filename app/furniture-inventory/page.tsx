@@ -490,13 +490,6 @@ function FurnitureInventoryPageContent() {
   return (
     <DashboardLayout>
       <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-display font-bold text-slate-900 dark:text-slate-100 mt-0 -mb-[10px]">Furniture Inventory</h1>
-          </div>
-        </div>
-
         {/* Filters & Search */}
         <div className="flex flex-col md:flex-row gap-4 items-start md:items-center bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
           <div className="relative flex-1 w-full">

@@ -310,25 +310,20 @@ function StaffPageContent() {
   return (
     <DashboardLayout>
       <div className="space-y-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-display font-bold text-slate-900 dark:text-slate-100 italic">Staff</h1>
-          </div>
-          <div className="flex gap-2">
-            <button 
-              onClick={() => setIsRoleModalOpen(true)}
-              className="flex items-center justify-center gap-2 px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 rounded-xl text-sm font-bold hover:bg-slate-50 dark:hover:bg-slate-800 transition-all shadow-sm active:scale-95"
-              title="Manage Roles"
-            >
-              <Settings size={18} />
-            </button>
-            <button 
-              onClick={() => setIsAddModalOpen(true)}
-              className="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-3 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-600/20 active:scale-95"
-            >
-              <Plus size={18} /> Add Staff Member
-            </button>
-          </div>
+        <div className="flex items-center justify-end gap-2">
+          <button 
+            onClick={() => setIsRoleModalOpen(true)}
+            className="flex items-center justify-center gap-2 px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 rounded-xl text-sm font-bold hover:bg-slate-50 dark:hover:bg-slate-800 transition-all shadow-sm active:scale-95"
+            title="Manage Roles"
+          >
+            <Settings size={18} />
+          </button>
+          <button 
+            onClick={() => setIsAddModalOpen(true)}
+            className="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-3 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-600/20 active:scale-95"
+          >
+            <Plus size={18} /> Add Staff Member
+          </button>
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

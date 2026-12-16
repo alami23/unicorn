@@ -428,20 +428,10 @@ function BillsContent() {
   }
 
   return (
-    <DashboardLayout>
+    <DashboardLayout subtitle="Manage expenses, suppliers, and vendor profiles in one place">
       <div className="space-y-6">
-        {/* Header with Title and Action Buttons */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-display font-bold text-slate-900 dark:text-slate-100">
-              Bills & Vendors
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Manage expenses, suppliers, and vendor profiles in one place
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2.5 flex-wrap">
+        {/* Action Buttons */}
+        <div className="flex items-center justify-end gap-2.5 flex-wrap">
             {/* Saved Vendors Button (placed to the left of Category Manager) */}
             <button
               type="button"
@@ -487,7 +477,6 @@ function BillsContent() {
               <Plus size={16} />
               <span>Add New Bill</span>
             </button>
-          </div>
         </div>
 
         {/* Stats Cards */}

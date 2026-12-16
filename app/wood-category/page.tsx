@@ -554,12 +554,6 @@ function WoodCategoryPageContent() {
   return (
     <DashboardLayout>
       <div className="space-y-6 flex flex-col h-[calc(100vh-100px)]">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 shrink-0">
-          <div>
-            <h1 className="text-2xl font-display font-bold text-slate-900 dark:text-slate-100 -mb-[7px]">Wood Category</h1>
-          </div>
-        </div>
-
         <div className="flex flex-col lg:flex-row gap-6 flex-1 min-h-0 min-h-[500px] lg:h-full relative">
           {isLoading && (
             <div className="absolute inset-0 bg-white/50 dark:bg-slate-900/50 backdrop-blur-[2px] z-50 flex items-center justify-center rounded-2xl">

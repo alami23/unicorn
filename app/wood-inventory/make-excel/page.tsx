@@ -482,22 +482,17 @@ export default function MakeExcelPage() {
   }
 
   return (
-    <DashboardLayout>
+    <DashboardLayout subtitle="Prepare your wood inventory data for bulk import.">
       <div className="space-y-6">
-        {/* Header */}
+        {/* Top Actions */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <Link 
-              href="/wood-inventory"
-              className="p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-500 rounded-2xl hover:text-amber-600 transition-all shadow-sm"
-            >
-              <ArrowLeft size={20} />
-            </Link>
-            <div>
-              <h1 className="text-2xl font-display font-bold text-slate-900 dark:text-slate-100">Make Excel File</h1>
-              <p className="text-slate-500 dark:text-slate-400 text-sm">Prepare your wood inventory data for bulk import.</p>
-            </div>
-          </div>
+          <Link 
+            href="/wood-inventory"
+            className="inline-flex items-center gap-2 w-fit px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 rounded-2xl hover:text-amber-600 transition-all shadow-sm text-sm font-semibold"
+          >
+            <ArrowLeft size={18} />
+            <span>Back to Wood Inventory</span>
+          </Link>
           <div className="flex items-center gap-3 w-full md:w-auto">
             <button 
               onClick={handleUpdateWoodInventory}
