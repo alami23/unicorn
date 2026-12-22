@@ -19,6 +19,7 @@ import {
   Tags, 
   UserCog, 
   History, 
+  ArrowLeft,
   ArrowLeftRight, 
   MessageSquare, 
   BarChart3,
@@ -333,10 +334,19 @@ export default function DashboardLayout({
     setIsMobileDrawerOpen(false)
   }, [])
 
+  const handleBackNavigation = useCallback(() => {
+    if (typeof window !== 'undefined' && window.history.length > 1) {
+      router.back()
+    } else if (pathname !== '/') {
+      router.push('/')
+    }
+  }, [router, pathname])
+
   const handleMenuToggle = useCallback(() => {
-    if (typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches) {
+    if (typeof window === 'undefined') return
+    if (window.matchMedia('(min-width: 1024px)').matches) {
       setIsDesktopSidebarOpen((prev) => !prev)
-    } else {
+    } else if (window.matchMedia('(min-width: 768px)').matches) {
       setIsProfileMenuOpen(false)
       setIsPosSellOpen(false)
       setIsAllOptionsOpen(false)
@@ -352,8 +362,18 @@ export default function DashboardLayout({
         setIsMobileDrawerOpen(false)
       }
     }
+    const mobileQuery = window.matchMedia('(max-width: 767px)')
+    const handleViewportChange = (event: MediaQueryListEvent) => {
+      if (event.matches) {
+        setIsMobileDrawerOpen(false)
+      }
+    }
     window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
+    mobileQuery.addEventListener('change', handleViewportChange)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      mobileQuery.removeEventListener('change', handleViewportChange)
+    }
   }, [isMobileDrawerOpen])
 
   useEffect(() => {
@@ -668,7 +688,7 @@ export default function DashboardLayout({
     <div className="min-h-screen flex max-w-full overflow-x-clip">
       <PrefetchManager hasPermission={hasPermission} />
 
-      {/* Mobile & Tablet Side Drawer (< 1024px) */}
+      {/* Tablet Side Drawer (768px - 1023px; disabled on mobile < 768px for performance) */}
       <AnimatePresence>
         {isMobileDrawerOpen && (
           <>
@@ -680,7 +700,7 @@ export default function DashboardLayout({
               transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
               onClick={closeMobileDrawer}
               aria-hidden="true"
-              className="fixed inset-0 bg-slate-950/55 backdrop-blur-[2px] z-[100] lg:hidden touch-none"
+              className="hidden md:block lg:hidden fixed inset-0 bg-slate-950/55 backdrop-blur-[2px] z-[100] touch-none"
             />
             <motion.aside
               key="mobile-sidebar-drawer"
@@ -691,7 +711,7 @@ export default function DashboardLayout({
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
               transition={{ type: 'tween', duration: 0.26, ease: [0.32, 0.72, 0, 1] }}
-              className="fixed inset-y-0 left-0 z-[110] lg:hidden w-[280px] sm:w-[300px] max-w-[85vw] h-[100dvh] bg-white dark:bg-slate-950 border-r border-slate-200 dark:border-slate-800/80 shadow-2xl flex flex-col will-change-transform"
+              className="hidden md:flex lg:hidden fixed inset-y-0 left-0 z-[110] w-[280px] sm:w-[300px] max-w-[85vw] h-[100dvh] bg-white dark:bg-slate-950 border-r border-slate-200 dark:border-slate-800/80 shadow-2xl flex-col will-change-transform"
             >
               {renderSidebarHeader(true)}
               {renderSidebarNav(true)}
@@ -718,15 +738,26 @@ export default function DashboardLayout({
         {/* Top Navbar */}
         <header className="h-[62px] bg-white/80 dark:bg-slate-950/80 backdrop-blur-xl border-b border-slate-100 dark:border-slate-800/50 flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-10 sticky top-0 z-[50]">
           <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
+            {/* Mobile-only (< 768px): Back button replacing side menu toggle */}
+            <button
+              type="button"
+              onClick={handleBackNavigation}
+              className="flex md:hidden p-2.5 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-900 rounded-xl transition-colors active:scale-95 border border-transparent hover:border-slate-200 dark:hover:border-slate-800 items-center justify-center shrink-0 cursor-pointer"
+              aria-label="Go back"
+              id="mobile-back-button"
+            >
+              <ArrowLeft size={20} />
+            </button>
+            {/* Tablet & Desktop (>= 768px): Side menu toggle button */}
             <button
               type="button"
               onClick={handleMenuToggle}
-              className="p-2.5 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-900 rounded-xl transition-colors active:scale-95 border border-transparent hover:border-slate-200 dark:hover:border-slate-800 flex items-center justify-center shrink-0"
+              className="hidden md:flex p-2.5 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-900 rounded-xl transition-colors active:scale-95 border border-transparent hover:border-slate-200 dark:hover:border-slate-800 items-center justify-center shrink-0 cursor-pointer"
               aria-label={isMobileDrawerOpen ? 'Close menu' : 'Toggle menu'}
               aria-expanded={isMobileDrawerOpen || isDesktopSidebarOpen}
               id="menu-button"
             >
-              {/* Mobile & Tablet icon (zero SSR/hydration flicker) */}
+              {/* Tablet icon (zero SSR/hydration flicker) */}
               <span className="lg:hidden flex items-center justify-center">
                 {isMobileDrawerOpen ? <X size={20} /> : <Menu size={20} />}
               </span>
