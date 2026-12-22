@@ -1104,11 +1104,11 @@ function InvoicePageContent() {
           )}
         </div>
 
-        {/* Invoice List Container */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden min-h-[300px]">
+        {/* Invoice List Container (Desktop xl+: boxed table container | Mobile/Tablet: transparent so floating cards elevate cleanly) */}
+        <div className="xl:bg-white xl:dark:bg-slate-900 xl:rounded-2xl xl:border xl:border-slate-200 xl:dark:border-slate-800 xl:shadow-sm xl:overflow-hidden min-h-[300px]">
           {isLoading && displayedInvoices.length === 0 ? (
             /* Skeleton Loading State (only shown if cache is empty on first boot) */
-            <div className="p-6 space-y-4">
+            <div className="p-6 space-y-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm xl:bg-transparent xl:dark:bg-transparent xl:border-0 xl:shadow-none xl:rounded-none">
               <div className="h-6 bg-slate-100 dark:bg-slate-800 rounded-lg w-1/4 animate-pulse" />
               {[...Array(5)].map((_, i) => (
                 <div key={i} className="flex items-center justify-between p-4 border border-slate-100 dark:border-slate-800 rounded-xl animate-pulse">
@@ -1122,7 +1122,7 @@ function InvoicePageContent() {
             </div>
           ) : displayedInvoices.length === 0 ? (
             /* Empty State */
-            <div className="py-16 px-4 text-center flex flex-col items-center justify-center">
+            <div className="py-16 px-4 text-center flex flex-col items-center justify-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm xl:bg-transparent xl:dark:bg-transparent xl:border-0 xl:shadow-none xl:rounded-none">
               <div className="w-16 h-16 rounded-2xl bg-amber-50 dark:bg-amber-950/50 flex items-center justify-center text-amber-600 mb-4">
                 <FileText size={32} />
               </div>
@@ -1383,9 +1383,12 @@ function InvoicePageContent() {
               </div>
 
               {/* Mobile/Tablet Card View */}
-              <div className="xl:hidden grid grid-cols-1 md:grid-cols-2 gap-3 p-3">
+              <div className="xl:hidden grid grid-cols-1 md:grid-cols-2 gap-4">
                 {displayedInvoices.map((inv) => (
-                  <div key={`${getInvoiceCompositeKey(inv)}-mobile`} className="p-4 space-y-4 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors rounded-[14px]">
+                  <div
+                    key={`${getInvoiceCompositeKey(inv)}-mobile`}
+                    className="p-4 space-y-4 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-[0_4px_16px_-2px_rgba(15,23,42,0.08),0_2px_6px_-2px_rgba(15,23,42,0.05)] dark:shadow-[0_4px_18px_-2px_rgba(0,0,0,0.5),0_2px_6px_-2px_rgba(0,0,0,0.35)] hover:shadow-[0_10px_28px_-4px_rgba(15,23,42,0.12),0_4px_10px_-3px_rgba(15,23,42,0.06)] dark:hover:shadow-[0_10px_28px_-4px_rgba(0,0,0,0.65)] hover:-translate-y-0.5 transition-all duration-200"
+                  >
                     <div className="flex justify-between items-start gap-2">
                       <div className="flex items-center gap-3 min-w-0">
                         {inv.customerPhoto ? (
