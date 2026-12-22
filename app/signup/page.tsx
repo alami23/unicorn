@@ -11,14 +11,14 @@ import { motion, AnimatePresence } from 'motion/react';
 import { UserPlus, Lock, User, AlertCircle, Phone, Mail, Fingerprint, Key, Eye, EyeOff, Sun, Moon } from 'lucide-react';
 
 export default function SignupPage() {
-  const { theme, setTheme, resolvedTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  const currentTheme = mounted ? (theme === 'system' ? resolvedTheme : theme) : 'light';
+  const currentTheme = mounted && theme === 'dark' ? 'dark' : 'light';
 
   const [step, setStep] = useState<'details' | 'otp'>('details');
   const [username, setUsername] = useState('');

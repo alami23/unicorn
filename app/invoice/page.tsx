@@ -1038,12 +1038,12 @@ function InvoicePageContent() {
               )}
             </div>
 
-            {/* Status Filter, Date Range Selector & Create Invoice Button (Mobile: Row 3 with compact '+' icon | Tablet: Row 1 Right | Desktop: Inline Right) */}
-            <div className="order-3 md:order-2 lg:order-3 flex items-center gap-2 w-full md:w-auto shrink-0">
+            {/* Status Filter, Date Range Selector & Create Invoice Button (Mobile: Row 3 | Tablet: Row 1 Right | Desktop: Inline Right) */}
+            <div className="order-3 md:order-2 lg:order-3 flex items-center gap-1.5 sm:gap-2 w-full md:w-auto shrink-0">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button className="flex-1 md:flex-none min-w-0 flex items-center justify-center gap-1.5 xl:gap-2 px-2.5 lg:px-3 xl:px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs xl:text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors whitespace-nowrap cursor-pointer">
-                    <Filter size={15} className="shrink-0 xl:w-4 xl:h-4" /> 
+                  <button className="flex-1 md:flex-none min-w-0 flex items-center justify-center gap-1 sm:gap-1.5 xl:gap-2 px-2 sm:px-2.5 lg:px-3 xl:px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-[11px] sm:text-xs xl:text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors whitespace-nowrap cursor-pointer">
+                    <Filter size={14} className="shrink-0 sm:w-[15px] sm:h-[15px] xl:w-4 xl:h-4" /> 
                     <span className="truncate">{selectedStatusFilter === 'All' ? 'All Status' : selectedStatusFilter}</span>
                   </button>
                 </DropdownMenuTrigger>
@@ -1057,8 +1057,8 @@ function InvoicePageContent() {
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button className="flex-1 md:flex-none min-w-0 flex items-center justify-center gap-1.5 xl:gap-2 px-2.5 lg:px-3 xl:px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs xl:text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors whitespace-nowrap cursor-pointer">
-                    <Calendar size={15} className="shrink-0 xl:w-4 xl:h-4" /> 
+                  <button className="flex-1 md:flex-none min-w-0 flex items-center justify-center gap-1 sm:gap-1.5 xl:gap-2 px-2 sm:px-2.5 lg:px-3 xl:px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-[11px] sm:text-xs xl:text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors whitespace-nowrap cursor-pointer">
+                    <Calendar size={14} className="shrink-0 sm:w-[15px] sm:h-[15px] xl:w-4 xl:h-4" /> 
                     <span className="truncate">{selectedDateRange === 'All time' ? 'Date Range' : selectedDateRange}</span>
                   </button>
                 </DropdownMenuTrigger>
@@ -1073,13 +1073,14 @@ function InvoicePageContent() {
 
               <button
                 type="button"
+                id="create-invoice-btn"
                 onClick={() => setIsCreateModalOpen(true)}
                 aria-label="Create Invoice"
                 title="Create Invoice"
-                className="flex items-center justify-center gap-1.5 xl:gap-2 w-9 h-9 sm:w-10 sm:h-10 md:w-auto md:h-auto md:px-3 lg:px-3.5 xl:px-4 md:py-2 bg-amber-600 text-white rounded-xl text-xs xl:text-sm font-semibold hover:bg-amber-700 transition-all shadow-md md:shadow-lg shadow-amber-600/20 active:scale-95 whitespace-nowrap shrink-0 cursor-pointer"
+                className="flex items-center justify-center gap-1 sm:gap-1.5 xl:gap-2 px-2.5 sm:px-3 lg:px-3.5 xl:px-4 py-2 bg-amber-600 text-white rounded-xl text-[11px] sm:text-xs xl:text-sm font-semibold hover:bg-amber-700 transition-all shadow-md md:shadow-lg shadow-amber-600/20 active:scale-95 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Plus size={18} className="shrink-0 md:w-4 md:h-4" />
-                <span className="hidden md:inline">Create Invoice</span>
+                <Plus size={14} className="shrink-0 sm:w-4 sm:h-4" />
+                <span id="create-invoice-label">Create Invoice</span>
               </button>
             </div>
           </div>

@@ -36,7 +36,7 @@ type PageMode = 'login' | 'forgot_identify' | 'forgot_otp' | 'forgot_reset';
 type ViewMode = 'admin' | 'preview';
 
 export default function LoginPage() {
-  const { theme, setTheme, resolvedTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [apkFileName, setApkFileName] = useState<string>(DEFAULT_APK_FILE);
   const [apkUrl, setApkUrl] = useState<string>(() => {
@@ -101,7 +101,7 @@ export default function LoginPage() {
     resolveStoredApk();
   }, []);
 
-  const currentTheme = mounted ? (theme === 'system' ? resolvedTheme : theme) : 'light';
+  const currentTheme = mounted && theme === 'dark' ? 'dark' : 'light';
 
   // Login states
   const [identifier, setIdentifier] = useState('');

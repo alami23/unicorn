@@ -174,7 +174,7 @@ export default function DashboardLayout({
   const [isInvoiceOpen, setIsInvoiceOpen] = useState(false) // Added invoice popup state
   const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>({})
   const profileMenuRef = useRef<HTMLDivElement>(null)
-  const { theme, setTheme, resolvedTheme } = useTheme()
+  const { theme, setTheme } = useTheme()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -279,7 +279,7 @@ export default function DashboardLayout({
     }
   }, [])
 
-  const currentTheme = theme === 'system' ? resolvedTheme : theme
+  const currentTheme = theme === 'dark' ? 'dark' : 'light'
 
   const isItemActive = (href: string) => {
     const [path, query] = href.split('?')

@@ -32,6 +32,26 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{
             __html: `
               if (typeof window !== 'undefined') {
+                try {
+                  var storedTheme = window.localStorage.getItem('theme');
+                  if (storedTheme === 'system' || (storedTheme && storedTheme !== 'light' && storedTheme !== 'dark')) {
+                    window.localStorage.setItem('theme', 'light');
+                    storedTheme = 'light';
+                  }
+                  if (storedTheme === 'dark') {
+                    document.documentElement.classList.add('dark');
+                    document.documentElement.classList.remove('light');
+                    document.documentElement.style.colorScheme = 'dark';
+                  } else {
+                    document.documentElement.classList.remove('dark');
+                    document.documentElement.classList.add('light');
+                    document.documentElement.style.colorScheme = 'light';
+                  }
+                } catch (e) {
+                  document.documentElement.classList.remove('dark');
+                  document.documentElement.classList.add('light');
+                  document.documentElement.style.colorScheme = 'light';
+                }
                 const originalError = window.onerror;
                 window.onerror = function (msg, url, line, col, error) {
                   if (msg === 'ResizeObserver loop limit exceeded' || msg === 'ResizeObserver loop completed with undelivered notifications.' || msg === 'Script error.') {
@@ -48,8 +68,8 @@ export default function RootLayout({
         />
         <ThemeProvider
           attribute="class"
-          defaultTheme="system"
-          enableSystem={true}
+          defaultTheme="light"
+          enableSystem={false}
           disableTransitionOnChange
         >
           <AuthProvider>
