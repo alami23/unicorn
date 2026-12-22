@@ -748,16 +748,18 @@ export default function DashboardLayout({
         {/* Top Navbar */}
         <header className="h-[62px] bg-white/80 dark:bg-slate-950/80 backdrop-blur-xl border-b border-slate-100 dark:border-slate-800/50 flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-10 sticky top-0 z-[50]">
           <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
-            {/* Mobile-only (< 768px): Back button replacing side menu toggle */}
-            <button
-              type="button"
-              onClick={handleBackNavigation}
-              className="flex md:hidden p-2.5 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-900 rounded-xl transition-colors active:scale-95 border border-transparent hover:border-slate-200 dark:hover:border-slate-800 items-center justify-center shrink-0 cursor-pointer"
-              aria-label="Go back"
-              id="mobile-back-button"
-            >
-              <ArrowLeft size={20} />
-            </button>
+            {/* Mobile-only (< 768px) & Tablet Landscape (via CSS): Back button on subpages only */}
+            {((pathname || '/').replace(/\/+$/, '') !== '') && (
+              <button
+                type="button"
+                onClick={handleBackNavigation}
+                className="flex md:hidden w-10 h-10 p-2.5 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700/80 rounded-2xl shadow-md shadow-slate-900/10 dark:shadow-black/40 hover:bg-slate-50 dark:hover:bg-slate-800 hover:shadow-lg hover:shadow-slate-900/15 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 transition-all items-center justify-center shrink-0 cursor-pointer"
+                aria-label="Go back"
+                id="mobile-back-button"
+              >
+                <ArrowLeft size={19} strokeWidth={2.25} />
+              </button>
+            )}
             {/* Tablet & Desktop (>= 768px): Side menu toggle button */}
             <button
               type="button"
