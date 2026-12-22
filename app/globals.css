@@ -143,6 +143,29 @@ input[type="number"] {
   }
 }
 
+/* Tablet Landscape: hide side menu bar & toggle, keep bottom nav visible, show top back button */
+@media screen and (min-width: 768px) and (max-width: 1279px) and (orientation: landscape),
+       screen and (min-width: 1024px) and (max-width: 1366px) and (orientation: landscape) and (hover: none) and (pointer: coarse) {
+  #desktop-sidebar,
+  #tablet-drawer-backdrop,
+  #tablet-drawer,
+  #menu-button {
+    display: none !important;
+  }
+
+  #mobile-back-button {
+    display: flex !important;
+  }
+
+  #mobile-bottom-nav {
+    display: flex !important;
+  }
+
+  #dashboard-page-content {
+    padding-bottom: 6rem !important;
+  }
+}
+
 [data-sonner-toaster] [data-sonner-toast] {
   left: 0 !important;
   right: 0 !important;

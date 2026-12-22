@@ -342,8 +342,12 @@ export default function DashboardLayout({
     }
   }, [router, pathname])
 
+  const TABLET_LANDSCAPE_MEDIA_QUERY =
+    '(min-width: 768px) and (max-width: 1279px) and (orientation: landscape), (min-width: 1024px) and (max-width: 1366px) and (orientation: landscape) and (hover: none) and (pointer: coarse)'
+
   const handleMenuToggle = useCallback(() => {
     if (typeof window === 'undefined') return
+    if (window.matchMedia(TABLET_LANDSCAPE_MEDIA_QUERY).matches) return
     if (window.matchMedia('(min-width: 1024px)').matches) {
       setIsDesktopSidebarOpen((prev) => !prev)
     } else if (window.matchMedia('(min-width: 768px)').matches) {
@@ -353,7 +357,7 @@ export default function DashboardLayout({
       setIsInvoiceOpen(false)
       setIsMobileDrawerOpen((prev) => !prev)
     }
-  }, [])
+  }, [TABLET_LANDSCAPE_MEDIA_QUERY])
 
   useEffect(() => {
     if (!isMobileDrawerOpen) return
@@ -363,6 +367,7 @@ export default function DashboardLayout({
       }
     }
     const mobileQuery = window.matchMedia('(max-width: 767px)')
+    const landscapeQuery = window.matchMedia(TABLET_LANDSCAPE_MEDIA_QUERY)
     const handleViewportChange = (event: MediaQueryListEvent) => {
       if (event.matches) {
         setIsMobileDrawerOpen(false)
@@ -370,11 +375,13 @@ export default function DashboardLayout({
     }
     window.addEventListener('keydown', handleKeyDown)
     mobileQuery.addEventListener('change', handleViewportChange)
+    landscapeQuery.addEventListener('change', handleViewportChange)
     return () => {
       window.removeEventListener('keydown', handleKeyDown)
       mobileQuery.removeEventListener('change', handleViewportChange)
+      landscapeQuery.removeEventListener('change', handleViewportChange)
     }
-  }, [isMobileDrawerOpen])
+  }, [isMobileDrawerOpen, TABLET_LANDSCAPE_MEDIA_QUERY])
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -693,6 +700,7 @@ export default function DashboardLayout({
         {isMobileDrawerOpen && (
           <>
             <motion.div
+              id="tablet-drawer-backdrop"
               key="mobile-sidebar-backdrop"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -703,6 +711,7 @@ export default function DashboardLayout({
               className="hidden md:block lg:hidden fixed inset-0 bg-slate-950/55 backdrop-blur-[2px] z-[100] touch-none"
             />
             <motion.aside
+              id="tablet-drawer"
               key="mobile-sidebar-drawer"
               role="dialog"
               aria-modal="true"
@@ -722,6 +731,7 @@ export default function DashboardLayout({
 
       {/* Desktop Collapsible Sidebar (>= 1024px) */}
       <motion.aside
+        id="desktop-sidebar"
         initial={false}
         animate={{
           width: isDesktopSidebarOpen ? 260 : 80,
@@ -938,7 +948,7 @@ export default function DashboardLayout({
         </header>
 
         {/* Page Content */}
-        <div className="flex-1 overflow-y-auto overflow-x-clip p-4 pb-24 lg:p-8 lg:pb-24 xl:pb-8">
+        <div id="dashboard-page-content" className="flex-1 overflow-y-auto overflow-x-clip p-4 pb-24 lg:p-8 lg:pb-24 xl:pb-8">
           <motion.div
             key={pathname}
             initial={{ opacity: 0, y: 4 }}
@@ -949,8 +959,8 @@ export default function DashboardLayout({
           </motion.div>
         </div>
       </main>
-        {/* Mobile Bottom Navigation */}
-        <nav className="fixed bottom-0 left-0 w-full bg-white dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 xl:hidden flex items-center justify-around p-2 z-[60] pb-safe">
+        {/* Mobile & Tablet Landscape Bottom Navigation */}
+        <nav id="mobile-bottom-nav" className="fixed bottom-0 left-0 w-full bg-white dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 xl:hidden flex items-center justify-around p-2 z-[60] pb-safe">
           <Link 
             href="/"
             prefetch={true}
