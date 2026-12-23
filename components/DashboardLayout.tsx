@@ -19,7 +19,6 @@ import {
   Tags, 
   UserCog, 
   History, 
-  ArrowLeft,
   ArrowLeftRight, 
   MessageSquare, 
   BarChart3,
@@ -336,14 +335,6 @@ export default function DashboardLayout({
   const closeMobileDrawer = useCallback(() => {
     setIsMobileDrawerOpen(false)
   }, [])
-
-  const handleBackNavigation = useCallback(() => {
-    if (typeof window !== 'undefined' && window.history.length > 1) {
-      router.back()
-    } else if (pathname !== '/') {
-      router.push('/')
-    }
-  }, [router, pathname])
 
   const TABLET_LANDSCAPE_MEDIA_QUERY =
     '(min-width: 768px) and (max-width: 1279px) and (orientation: landscape), (min-width: 1024px) and (max-width: 1366px) and (orientation: landscape) and (hover: none) and (pointer: coarse)'
@@ -836,18 +827,6 @@ export default function DashboardLayout({
           )}
         >
           <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
-            {/* Mobile-only (< 768px) & Tablet Landscape (via CSS): Back button on subpages only */}
-            {((pathname || '/').replace(/\/+$/, '') !== '') && (
-              <button
-                type="button"
-                onClick={handleBackNavigation}
-                className="flex md:hidden w-10 h-10 p-2.5 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700/80 rounded-2xl shadow-md shadow-slate-900/10 dark:shadow-black/40 hover:bg-slate-50 dark:hover:bg-slate-800 hover:shadow-lg hover:shadow-slate-900/15 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 transition-all items-center justify-center shrink-0 cursor-pointer"
-                aria-label="Go back"
-                id="mobile-back-button"
-              >
-                <ArrowLeft size={19} strokeWidth={2.25} />
-              </button>
-            )}
             {/* Tablet & Desktop (>= 768px): Side menu toggle button */}
             <button
               type="button"

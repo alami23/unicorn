@@ -149,7 +149,7 @@ input[type="number"] {
   }
 }
 
-/* Tablet Landscape: hide side menu bar & toggle, keep bottom nav visible, show top back button */
+/* Tablet Landscape: hide side menu bar & toggle, keep bottom nav visible */
 @media screen and (min-width: 768px) and (max-width: 1279px) and (orientation: landscape),
        screen and (min-width: 1024px) and (max-width: 1366px) and (orientation: landscape) and (hover: none) and (pointer: coarse) {
   #desktop-sidebar,
@@ -157,10 +157,6 @@ input[type="number"] {
   #tablet-drawer,
   #menu-button {
     display: none !important;
-  }
-
-  #mobile-back-button {
-    display: flex !important;
   }
 
   #mobile-bottom-nav {
