@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 import DashboardLayout from "@/components/DashboardLayout";
 import NextImage from "next/image";
@@ -173,10 +173,11 @@ const formatProfilePhoneDisplay = (phone: string | undefined): string => {
 
 function SettingsPageContent() {
   const { setTheme } = useTheme();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const tabParam = searchParams?.get("tab");
   const [isLoading, setIsLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState(tabParam || "profile");
+  const [activeTab, setActiveTab] = useState(tabParam && tabParam !== "my_profile" ? tabParam : "profile");
   const [testNumber, setTestNumber] = useState("");
   const [isTestingSms, setIsTestingSms] = useState(false);
   const [showAdjustControls, setShowAdjustControls] = useState(false);
@@ -253,7 +254,9 @@ function SettingsPageContent() {
 
   useEffect(() => {
     if (tabParam) {
-      if (tabParam === "users" && !canAccessUsers) {
+      if (tabParam === "my_profile") {
+        router.replace("/profile");
+      } else if (tabParam === "users" && !canAccessUsers) {
         setActiveTab("profile");
       } else if (tabParam === "roles" && !canAccessRoles) {
         setActiveTab("profile");
@@ -261,7 +264,7 @@ function SettingsPageContent() {
         setActiveTab(tabParam);
       }
     }
-  }, [tabParam, canAccessUsers, canAccessRoles]);
+  }, [tabParam, canAccessUsers, canAccessRoles, router]);
 
   const isEditingSelf = Boolean(
     user && editingUser && (
@@ -438,141 +441,6 @@ function SettingsPageContent() {
     }
   }, [user]);
 
-  // Change Password States
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [isChangingPassword, setIsChangingPassword] = useState(false);
-
-  // Edit Profile States
-  const [isEditingProfile, setIsEditingProfile] = useState(false);
-  const [editProfileName, setEditProfileName] = useState("");
-  const [editProfileUsername, setEditProfileUsername] = useState("");
-  const [editProfilePhone, setEditProfilePhone] = useState("");
-  const [editProfileEmail, setEditProfileEmail] = useState("");
-  const [isSavingProfile, setIsSavingProfile] = useState(false);
-
-  const handleChangePassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (newPassword !== confirmPassword) {
-      setAlertConfig({
-        isOpen: true,
-        message: "New passwords do not match!",
-        type: "error",
-      });
-      return;
-    }
-    if (!user || !user.phone) {
-      setAlertConfig({
-        isOpen: true,
-        message: "User verification failed.",
-        type: "error",
-      });
-      return;
-    }
-
-    setIsChangingPassword(true);
-    try {
-      // 1. Verify current password
-      const { data: userData, error: verifyError } = await supabase
-        .from("custom_users")
-        .select("id")
-        .eq("phone", user.phone)
-        .eq("password", currentPassword)
-        .single();
-
-      if (verifyError || !userData) {
-        throw new Error("Incorrect current password");
-      }
-
-      // 2. Update to new password
-      const { error: updateError } = await supabase
-        .from("custom_users")
-        .update({ password: newPassword })
-        .eq("id", userData.id);
-
-      if (updateError) throw updateError;
-
-      setAlertConfig({
-        isOpen: true,
-        message: "Password updated successfully!",
-        type: "success",
-      });
-      setCurrentPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
-    } catch (error: any) {
-      setAlertConfig({
-        isOpen: true,
-        message: error.message || "Failed to change password",
-        type: "error",
-      });
-    } finally {
-      setIsChangingPassword(false);
-    }
-  };
-
-  const handleSaveProfile = async () => {
-    if (!user || !user.id) return;
-    setIsSavingProfile(true);
-    try {
-      // Enforce strict phone formatting (digits and single leading '+' only)
-      const sanitizedEditPhone = sanitizePhoneInput(editProfilePhone);
-      if (sanitizedEditPhone && !isValidPhoneNumber(sanitizedEditPhone)) {
-        throw new Error("Phone number must contain only digits and an optional leading '+' (no spaces or special characters).");
-      }
-      const normalizedPhone = formatProfilePhoneDisplay(sanitizedEditPhone);
-
-      const { error } = await supabase
-        .from("custom_users")
-        .update({
-          name: editProfileName,
-          username: editProfileUsername,
-          phone: normalizedPhone,
-          email: editProfileEmail,
-        })
-        .eq("id", user.id);
-
-      if (error) throw error;
-
-      const updatedUser = {
-        ...user,
-        name: editProfileName,
-        username: editProfileUsername,
-        phone: normalizedPhone,
-        email: editProfileEmail,
-      };
-      try {
-        localStorage.setItem("custom_user", JSON.stringify(updatedUser));
-      } catch (e) {
-        console.warn('localStorage not available', e);
-      }
-
-      setAlertConfig({
-        isOpen: true,
-        message: "Profile updated successfully! Reloading...",
-        type: "success",
-      });
-      setIsEditingProfile(false);
-
-      setTimeout(() => {
-        try {
-          window.location.reload();
-        } catch (e) {
-          console.warn('Reload not supported', e);
-        }
-      }, 1500);
-    } catch (error: any) {
-      setAlertConfig({
-        isOpen: true,
-        message: error.message || "Failed to update profile",
-        type: "error",
-      });
-    } finally {
-      setIsSavingProfile(false);
-    }
-  };
-
   const ALL_PERMISSIONS = [
     "All Access",
     "Dashboard",
@@ -600,7 +468,7 @@ function SettingsPageContent() {
   ];
 
   useEffect(() => {
-    if (tabParam) {
+    if (tabParam && tabParam !== "my_profile") {
       setActiveTab(tabParam);
     }
   }, [tabParam]);
@@ -864,7 +732,6 @@ function SettingsPageContent() {
 
   const tabs = [
     { id: "profile", name: "Business Profile", icon: Building2 },
-    { id: "my_profile", name: "My Profile", icon: User },
     ...(canAccessUsers ? [{ id: "users", name: "Users", icon: Users }] : []),
     ...(canAccessRoles ? [{ id: "roles", name: "Roles", icon: UserCog }] : []),
     { id: "finance", name: "Finance & Invoicing", icon: CreditCard },
@@ -1489,201 +1356,6 @@ function SettingsPageContent() {
                 animate={{ opacity: 1, x: 0 }}
                 className="bg-white dark:bg-slate-900 p-5 sm:p-8 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm"
               >
-                {activeTab === "my_profile" && (
-                  <div className="space-y-8">
-                    <div>
-                      <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">
-                        <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-                          My Profile
-                        </h3>
-                        {user && !isEditingProfile && (
-                          <button
-                            onClick={() => {
-                              setEditProfileName(user.name || "");
-                              setEditProfileUsername(user.username || "");
-                              setEditProfilePhone(sanitizePhoneInput(formatProfilePhoneDisplay(user.phone) || ""));
-                              setEditProfileEmail(user.email || "");
-                              setIsEditingProfile(true);
-                            }}
-                            className="flex items-center gap-2 px-4 py-2 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-lg text-sm font-bold hover:bg-slate-800 dark:hover:bg-slate-200 transition-colors"
-                          >
-                            <Pencil size={16} /> Edit Profile
-                          </button>
-                        )}
-                      </div>
-                      {user ? (
-                        isEditingProfile ? (
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-6 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-200 dark:border-slate-700">
-                            <div>
-                              <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                                Full Name
-                              </label>
-                              <input
-                                type="text"
-                                value={editProfileName}
-                                onChange={(e) =>
-                                  setEditProfileName(e.target.value)
-                                }
-                                className="w-full mt-1 px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all font-medium"
-                              />
-                            </div>
-                            <div>
-                              <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                                User Name
-                              </label>
-                              <input
-                                type="text"
-                                value={editProfileUsername}
-                                onChange={(e) =>
-                                  setEditProfileUsername(e.target.value)
-                                }
-                                className="w-full mt-1 px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all font-medium"
-                              />
-                            </div>
-                            <div>
-                              <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                                Phone
-                              </label>
-                              <input
-                                type="tel"
-                                inputMode="tel"
-                                pattern="^\+?\d+$"
-                                title="Only digits and an optional leading '+' are allowed (no spaces or special characters)"
-                                value={editProfilePhone}
-                                onChange={(e) => setEditProfilePhone(sanitizePhoneInput(e.target.value))}
-                                className="w-full mt-1 px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all font-medium"
-                              />
-                            </div>
-                            <div>
-                              <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                                Email
-                              </label>
-                              <input
-                                type="email"
-                                value={editProfileEmail}
-                                onChange={(e) =>
-                                  setEditProfileEmail(e.target.value)
-                                }
-                                className="w-full mt-1 px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all"
-                              />
-                            </div>
-                            <div className="sm:col-span-2 flex justify-end gap-3 mt-4">
-                              <button
-                                onClick={() => setIsEditingProfile(false)}
-                                className="px-4 py-2.5 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl font-bold transition-all"
-                              >
-                                Cancel
-                              </button>
-                              <button
-                                onClick={handleSaveProfile}
-                                disabled={isSavingProfile}
-                                className="px-6 py-2.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white rounded-xl font-bold transition-all shadow-lg shadow-amber-600/20 flex items-center justify-center gap-2"
-                              >
-                                {isSavingProfile ? "Saving..." : "Save Profile"}
-                              </button>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-6 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-200 dark:border-slate-700">
-                            <div>
-                              <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
-                                Full Name
-                              </p>
-                              <p className="text-lg font-bold text-slate-900 dark:text-slate-100 mt-1">
-                                {user.name}
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
-                                User Name
-                              </p>
-                              <p className="text-lg font-bold text-slate-900 dark:text-slate-100 mt-1">
-                                {user.username || "N/A"}
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
-                                Phone
-                              </p>
-                              <p className="text-lg font-bold text-slate-900 dark:text-slate-100 mt-1">
-                                {formatProfilePhoneDisplay(user.phone) || "N/A"}
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
-                                Email
-                              </p>
-                              <p className="text-lg font-bold text-slate-900 dark:text-slate-100 mt-1">
-                                {user.email || "N/A"}
-                              </p>
-                            </div>
-                          </div>
-                        )
-                      ) : (
-                        <div className="p-4 text-center text-slate-500">
-                          Not authenticated.
-                        </div>
-                      )}
-                    </div>
-
-                    <div>
-                      <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">
-                        Change Password
-                      </h3>
-                      <form
-                        onSubmit={handleChangePassword}
-                        className="max-w-md space-y-4"
-                      >
-                        <div>
-                          <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                            Current Password
-                          </label>
-                          <input
-                            type="password"
-                            required
-                            value={currentPassword}
-                            onChange={(e) => setCurrentPassword(e.target.value)}
-                            className="w-full mt-1 px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                            New Password
-                          </label>
-                          <input
-                            type="password"
-                            required
-                            value={newPassword}
-                            onChange={(e) => setNewPassword(e.target.value)}
-                            className="w-full mt-1 px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                            Confirm New Password
-                          </label>
-                          <input
-                            type="password"
-                            required
-                            value={confirmPassword}
-                            onChange={(e) => setConfirmPassword(e.target.value)}
-                            className="w-full mt-1 px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all"
-                          />
-                        </div>
-                        <button
-                          type="submit"
-                          disabled={isChangingPassword}
-                          className="w-full mt-2 px-4 py-2.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white rounded-xl font-bold transition-all shadow-lg shadow-amber-600/20"
-                        >
-                          {isChangingPassword
-                            ? "Updating..."
-                            : "Update Password"}
-                        </button>
-                      </form>
-                    </div>
-                  </div>
-                )}
-
                 {activeTab === "profile" && (
                   <div className="space-y-6 sm:h-[460px] md:max-lg:w-[520px] md:max-lg:h-[595px] md:max-lg:mt-0 md:max-lg:-ml-[13px]">
                     <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4 mb-6" style={{ marginTop: "-10px" }}>
