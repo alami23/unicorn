@@ -168,12 +168,37 @@ input[type="number"] {
   }
 
   #dashboard-page-content {
-    padding-bottom: 6rem !important;
+    width: 100% !important;
+    max-width: none !important;
+    padding: 1rem 1rem 6rem 1rem !important;
+  }
+
+  #dashboard-page-content > div,
+  #dashboard-page-content > div > div {
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
   }
 }
 
-/* Mobile: ensure Create Invoice button always shows its full text label */
+/* Mobile: ensure Create Invoice button always shows its full text label & container expands cleanly */
 @media screen and (max-width: 767px) {
+  #dashboard-page-content {
+    width: 100% !important;
+    max-width: none !important;
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+  }
+
+  #dashboard-page-content > div,
+  #dashboard-page-content > div > div {
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+
   #create-invoice-btn {
     width: auto !important;
     min-width: fit-content !important;

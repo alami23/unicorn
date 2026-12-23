@@ -1436,7 +1436,7 @@ function SettingsPageContent() {
   return (
     <>
       <DashboardLayout>
-        <div className="space-y-6 max-w-5xl mx-auto">
+        <div className="w-full space-y-6 xl:max-w-5xl xl:mx-auto">
           <div className="flex items-center justify-end gap-4">
             {isAdminOrSuperAdmin ? (
               <button

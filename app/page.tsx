@@ -409,13 +409,13 @@ function DashboardContent() {
   
   return (
     <DashboardLayout>
-      <div className="w-full space-y-8 lg:space-y-10 lg:max-w-[1600px] lg:mx-auto pb-10">
+      <div className="w-full space-y-8 xl:space-y-10 xl:max-w-[1600px] xl:mx-auto pb-10">
         {/* Top Header Actions: Search Box (with Scan) & Add Customer Button */}
         <div className="flex flex-col w-full space-y-4">
           {/* Toolbar Row (Flexbox): Search input + Scan button followed immediately by Add New Customer button */}
-          <div className="flex items-center justify-between lg:justify-end gap-2 sm:gap-3 w-full">
+          <div className="flex items-center justify-between xl:justify-end gap-2 sm:gap-3 w-full">
             {/* Search Bar Input + Inline Clear & Scan */}
-            <div className="relative flex-1 min-w-0 lg:max-w-2xl flex items-center">
+            <div className="relative flex-1 min-w-0 xl:max-w-2xl flex items-center">
               <Search className="absolute left-3.5 sm:left-5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={19} />
               <input
                 ref={searchInputRef}
@@ -466,7 +466,7 @@ function DashboardContent() {
           </div>
 
           {/* Find Invoices & Bills Search Results Wrapper */}
-          <div className="relative w-full lg:max-w-2xl lg:ml-auto space-y-4">
+          <div className="relative w-full xl:max-w-2xl xl:ml-auto space-y-4">
 
           {/* Barcode & QR Camera Scanner Modal */}
           {isScanning && (
