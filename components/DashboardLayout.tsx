@@ -173,7 +173,10 @@ export default function DashboardLayout({
   const [isPosSellOpen, setIsPosSellOpen] = useState(false) // Added pos sell popup state
   const [isInvoiceOpen, setIsInvoiceOpen] = useState(false) // Added invoice popup state
   const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>({})
+  const [isHeaderHidden, setIsHeaderHidden] = useState(false)
   const profileMenuRef = useRef<HTMLDivElement>(null)
+  const scrollContainerRef = useRef<HTMLDivElement>(null)
+  const lastScrollYRef = useRef(0)
   const { theme, setTheme } = useTheme()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -382,6 +385,85 @@ export default function DashboardLayout({
       landscapeQuery.removeEventListener('change', handleViewportChange)
     }
   }, [isMobileDrawerOpen, TABLET_LANDSCAPE_MEDIA_QUERY])
+
+  // Hide-on-scroll header behavior strictly on mobile & tablet viewports (always visible on desktop)
+  useEffect(() => {
+    setIsHeaderHidden(false)
+    lastScrollYRef.current = 0
+  }, [pathname, searchParams])
+
+  useEffect(() => {
+    if (isProfileMenuOpen || isMobileDrawerOpen || isPosSellOpen || isAllOptionsOpen || isInvoiceOpen) {
+      setIsHeaderHidden(false)
+    }
+  }, [isProfileMenuOpen, isMobileDrawerOpen, isPosSellOpen, isAllOptionsOpen, isInvoiceOpen])
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+
+    const desktopQuery = window.matchMedia('(min-width: 1280px)')
+    const landscapeTabletQuery = window.matchMedia(TABLET_LANDSCAPE_MEDIA_QUERY)
+    let rafId: number | null = null
+
+    const isDesktopVisibleOnly = () => desktopQuery.matches && !landscapeTabletQuery.matches
+
+    const handleScroll = (event: Event) => {
+      if (isDesktopVisibleOnly()) {
+        setIsHeaderHidden(false)
+        return
+      }
+      if (isProfileMenuOpen || isMobileDrawerOpen || isPosSellOpen || isAllOptionsOpen || isInvoiceOpen) {
+        setIsHeaderHidden(false)
+        return
+      }
+
+      const target = event.target
+      const currentY =
+        target === document || target === window
+          ? window.scrollY
+          : target instanceof HTMLElement
+            ? target.scrollTop
+            : window.scrollY
+
+      if (rafId !== null) return
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null
+        const prevY = lastScrollYRef.current
+        const delta = currentY - prevY
+
+        if (currentY <= 48) {
+          setIsHeaderHidden(false)
+        } else if (Math.abs(delta) >= 8) {
+          if (delta > 0 && currentY > 72) {
+            setIsHeaderHidden(true)
+          } else if (delta < 0) {
+            setIsHeaderHidden(false)
+          }
+        }
+        lastScrollYRef.current = Math.max(0, currentY)
+      })
+    }
+
+    const handleBreakpointChange = () => {
+      if (isDesktopVisibleOnly()) {
+        setIsHeaderHidden(false)
+      }
+    }
+
+    const scrollContainer = scrollContainerRef.current
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    scrollContainer?.addEventListener('scroll', handleScroll, { passive: true })
+    desktopQuery.addEventListener('change', handleBreakpointChange)
+    landscapeTabletQuery.addEventListener('change', handleBreakpointChange)
+
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId)
+      window.removeEventListener('scroll', handleScroll)
+      scrollContainer?.removeEventListener('scroll', handleScroll)
+      desktopQuery.removeEventListener('change', handleBreakpointChange)
+      landscapeTabletQuery.removeEventListener('change', handleBreakpointChange)
+    }
+  }, [TABLET_LANDSCAPE_MEDIA_QUERY, isProfileMenuOpen, isMobileDrawerOpen, isPosSellOpen, isAllOptionsOpen, isInvoiceOpen])
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -745,8 +827,14 @@ export default function DashboardLayout({
 
       {/* Main Content */}
       <main className="flex-1 flex flex-col min-w-0 bg-slate-50/50 dark:bg-black max-w-full overflow-x-clip">
-        {/* Top Navbar */}
-        <header className="h-[62px] bg-white/80 dark:bg-slate-950/80 backdrop-blur-xl border-b border-slate-100 dark:border-slate-800/50 flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-10 sticky top-0 z-[50]">
+        {/* Top Navbar (hide-on-scroll on mobile/tablet only; always visible on desktop xl+) */}
+        <header
+          id="dashboard-header"
+          className={cn(
+            "h-[62px] bg-white/80 dark:bg-slate-950/80 backdrop-blur-xl border-b border-slate-100 dark:border-slate-800/50 flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-10 sticky top-0 z-[50] transition-transform duration-300 ease-out will-change-transform xl:translate-y-0",
+            isHeaderHidden ? "-translate-y-full header-hidden" : "translate-y-0"
+          )}
+        >
           <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
             {/* Mobile-only (< 768px) & Tablet Landscape (via CSS): Back button on subpages only */}
             {((pathname || '/').replace(/\/+$/, '') !== '') && (
@@ -950,7 +1038,7 @@ export default function DashboardLayout({
         </header>
 
         {/* Page Content */}
-        <div id="dashboard-page-content" className="flex-1 overflow-y-auto overflow-x-clip p-4 pb-24 lg:p-8 lg:pb-24 xl:pb-8">
+        <div ref={scrollContainerRef} id="dashboard-page-content" className="flex-1 overflow-y-auto overflow-x-clip p-4 pb-24 lg:p-8 lg:pb-24 xl:pb-8">
           <motion.div
             key={pathname}
             initial={{ opacity: 0, y: 4 }}

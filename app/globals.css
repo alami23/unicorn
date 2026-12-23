@@ -180,6 +180,10 @@ input[type="number"] {
     margin-left: 0 !important;
     margin-right: 0 !important;
   }
+
+  #dashboard-header.header-hidden {
+    transform: translateY(-100%) !important;
+  }
 }
 
 /* Mobile: ensure Create Invoice button always shows its full text label & container expands cleanly */
