@@ -409,58 +409,64 @@ function DashboardContent() {
   
   return (
     <DashboardLayout>
-      <div className="space-y-10 max-w-[1600px] mx-auto pb-10">
-        {/* Top Header Actions: Add Customer Button & Search Box */}
-        <div className="flex items-center justify-end gap-3 w-full">
-          {/* Add New Customer Button (Visible only on Desktop lg+) */}
-          <button
-            type="button"
-            id="btn-add-customer-dashboard"
-            onClick={() => setIsAddCustomerOpen(true)}
-            className="hidden lg:flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white shadow-sm hover:shadow-md hover:scale-105 active:scale-95 transition-all cursor-pointer shrink-0 -mt-[13px]"
-            title="Add New Customer"
-            aria-label="Add New Customer"
-          >
-            <UserPlus size={20} className="shrink-0" />
-          </button>
-
-          {/* Find Invoices & Bills Search Box */}
-          <div className="relative space-y-4 w-full max-w-xl md:max-w-2xl">
-          {/* Search Bar Input */}
-          <div className="relative flex items-center">
-            <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
-            <input
-              ref={searchInputRef}
-              type="text"
-              value={searchQuery}
-              onChange={onQueryChange}
-              placeholder="Search invoice number (e.g. INV-2024-001), bill #, customer name, or vendor..."
-              className="w-full pl-13 pr-28 sm:pr-36 py-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/50 transition-all font-medium text-sm md:text-base shadow-sm -mt-[13px]"
-            />
-            <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
-              {searchQuery && (
+      <div className="w-full space-y-8 lg:space-y-10 lg:max-w-[1600px] lg:mx-auto pb-10">
+        {/* Top Header Actions: Search Box (with Scan) & Add Customer Button */}
+        <div className="flex flex-col w-full space-y-4">
+          {/* Toolbar Row (Flexbox): Search input + Scan button followed immediately by Add New Customer button */}
+          <div className="flex items-center justify-between lg:justify-end gap-2 sm:gap-3 w-full">
+            {/* Search Bar Input + Inline Clear & Scan */}
+            <div className="relative flex-1 min-w-0 lg:max-w-2xl flex items-center">
+              <Search className="absolute left-3.5 sm:left-5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={19} />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={searchQuery}
+                onChange={onQueryChange}
+                placeholder="Search invoice #, bill #, customer, or vendor..."
+                className="w-full pl-11 sm:pl-13 pr-24 sm:pr-28 py-3 sm:py-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/50 transition-all font-medium text-sm md:text-base shadow-sm"
+              />
+              <div className="absolute right-2 sm:right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery('')
+                      setSearchResults([])
+                    }}
+                    className="p-1.5 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                    title="Clear search"
+                    aria-label="Clear search"
+                  >
+                    <X size={16} />
+                  </button>
+                )}
                 <button
-                  onClick={() => {
-                    setSearchQuery('')
-                    setSearchResults([])
-                  }}
-                  className="p-1.5 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-slate-600 transition-colors -mt-[13px]"
-                  title="Clear search"
+                  type="button"
+                  onClick={() => setIsScanning(true)}
+                  className="flex items-center gap-1.5 px-3 sm:px-3.5 py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-bold text-xs rounded-xl shadow-sm hover:shadow-md hover:scale-[1.02] active:scale-95 transition-all cursor-pointer shrink-0"
+                  title="Scan QR / Barcode"
                 >
-                  <X size={18} />
+                  <Scan size={16} />
+                  <span className="font-semibold text-xs">Scan</span>
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setIsScanning(true)}
-                className="flex items-center gap-1.5 px-3.5 py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-bold text-xs rounded-xl shadow-sm hover:shadow-md hover:scale-[1.02] active:scale-95 transition-all cursor-pointer -mt-[13px]"
-                title="Scan QR / Barcode"
-              >
-                <Scan size={17} />
-                <span className="font-semibold text-xs">Scan</span>
-              </button>
+              </div>
             </div>
+
+            {/* Add New Customer Button (immediately after Scan button) */}
+            <button
+              type="button"
+              id="btn-add-customer-dashboard"
+              onClick={() => setIsAddCustomerOpen(true)}
+              className="flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white shadow-sm hover:shadow-md hover:scale-105 active:scale-95 transition-all cursor-pointer shrink-0"
+              title="Add New Customer"
+              aria-label="Add New Customer"
+            >
+              <UserPlus size={20} className="shrink-0" />
+            </button>
           </div>
+
+          {/* Find Invoices & Bills Search Results Wrapper */}
+          <div className="relative w-full lg:max-w-2xl lg:ml-auto space-y-4">
 
           {/* Barcode & QR Camera Scanner Modal */}
           {isScanning && (
