@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS public.custom_users (
   password TEXT NOT NULL, -- Storing plain/simple hash for prototype as requested
   role TEXT DEFAULT 'Super Admin',
   org_id UUID DEFAULT gen_random_uuid(),
+  avatar_url TEXT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
@@ -715,6 +716,26 @@ ON storage.objects FOR ALL
 TO public
 USING (bucket_id = 'logos')
 WITH CHECK (bucket_id = 'logos');
+
+-- Profile avatar column & Storage RLS Policies for 'avatars' bucket
+ALTER TABLE public.custom_users ADD COLUMN IF NOT EXISTS avatar_url TEXT;
+
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('avatars', 'avatars', true)
+ON CONFLICT (id) DO NOTHING;
+
+DROP POLICY IF EXISTS "Allow public read of avatars" ON storage.objects;
+CREATE POLICY "Allow public read of avatars"
+ON storage.objects FOR SELECT
+TO public
+USING (bucket_id = 'avatars');
+
+DROP POLICY IF EXISTS "Allow upload and update of avatars" ON storage.objects;
+CREATE POLICY "Allow upload and update of avatars"
+ON storage.objects FOR ALL
+TO public
+USING (bucket_id = 'avatars')
+WITH CHECK (bucket_id = 'avatars');
 
 -- Performance indexes for tenant-scoped duplicate phone number validation
 CREATE INDEX IF NOT EXISTS idx_customer_org_phone

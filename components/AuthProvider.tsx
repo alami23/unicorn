@@ -17,6 +17,7 @@ export interface CustomUser {
   phone?: string;
   org_id?: string;
   role?: string;
+  avatar_url?: string | null;
 }
 
 interface AuthContextType {

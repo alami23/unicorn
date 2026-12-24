@@ -22,8 +22,9 @@ import { toast } from "sonner";
 import DashboardLayout from "@/components/DashboardLayout";
 import { useAuth, CustomUser } from "@/components/AuthProvider";
 import AlertPopup from "@/components/AlertPopup";
+import AvatarUploader from "@/components/AvatarUploader";
 import { supabase } from "@/lib/supabase";
-import { sanitizePhoneInput, isValidPhoneNumber } from "@/lib/utils";
+import { sanitizePhoneInput, isValidPhoneNumber, isSafeAvatarSrc } from "@/lib/utils";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -47,7 +48,15 @@ interface ProfileRecord {
   email: string;
   role: string;
   org_id?: string;
+  avatar_url?: string | null;
 }
+
+const isMissingAvatarColumnError = (err: any): boolean => {
+  if (!err) return false;
+  const code = String(err.code || "");
+  const msg = String(err.message || err.details || "").toLowerCase();
+  return code === "42703" || code === "PGRST204" || (msg.includes("avatar_url") && (msg.includes("column") || msg.includes("schema cache")));
+};
 
 export default function MyProfilePage() {
   const { user, userRole } = useAuth();
@@ -92,6 +101,7 @@ export default function MyProfilePage() {
     email: u.email || "",
     role: u.role || userRole?.name || "Member",
     org_id: u.org_id,
+    avatar_url: isSafeAvatarSrc(u.avatar_url) ? u.avatar_url : null,
   }), [userRole?.name]);
 
   const fetchMyProfile = useCallback(async () => {
@@ -104,52 +114,64 @@ export default function MyProfilePage() {
     setLoadError(null);
 
     try {
+      const lookupUser = async (selectCols: string) => {
+        // Lookup strictly via parameterized .eq() filters (never string-interpolated .or())
+        if (user.id && UUID_REGEX.test(user.id)) {
+          const { data, error } = await supabase
+            .from("custom_users")
+            .select(selectCols)
+            .eq("id", user.id)
+            .maybeSingle();
+          if (error) throw error;
+          if (data) return data;
+        }
+        if (user.email) {
+          const { data, error } = await supabase
+            .from("custom_users")
+            .select(selectCols)
+            .eq("email", user.email)
+            .maybeSingle();
+          if (error) throw error;
+          if (data) return data;
+        }
+        if (user.phone) {
+          const { data, error } = await supabase
+            .from("custom_users")
+            .select(selectCols)
+            .eq("phone", user.phone)
+            .maybeSingle();
+          if (error) throw error;
+          if (data) return data;
+        }
+        if (user.username) {
+          const { data, error } = await supabase
+            .from("custom_users")
+            .select(selectCols)
+            .eq("username", user.username)
+            .maybeSingle();
+          if (error) throw error;
+          if (data) return data;
+        }
+        return null;
+      };
+
       let dbUser: any = null;
-      const selectCols = "id, name, username, email, phone, role, org_id";
-
-      // Lookup strictly via parameterized .eq() filters (never string-interpolated .or())
-      if (user.id && UUID_REGEX.test(user.id)) {
-        const { data, error } = await supabase
-          .from("custom_users")
-          .select(selectCols)
-          .eq("id", user.id)
-          .maybeSingle();
-        if (error) throw error;
-        dbUser = data;
-      }
-
-      if (!dbUser && user.email) {
-        const { data, error } = await supabase
-          .from("custom_users")
-          .select(selectCols)
-          .eq("email", user.email)
-          .maybeSingle();
-        if (error) throw error;
-        dbUser = data;
-      }
-
-      if (!dbUser && user.phone) {
-        const { data, error } = await supabase
-          .from("custom_users")
-          .select(selectCols)
-          .eq("phone", user.phone)
-          .maybeSingle();
-        if (error) throw error;
-        dbUser = data;
-      }
-
-      if (!dbUser && user.username) {
-        const { data, error } = await supabase
-          .from("custom_users")
-          .select(selectCols)
-          .eq("username", user.username)
-          .maybeSingle();
-        if (error) throw error;
-        dbUser = data;
+      try {
+        dbUser = await lookupUser("id, name, username, email, phone, role, org_id, avatar_url");
+      } catch (lookupErr: any) {
+        if (isMissingAvatarColumnError(lookupErr)) {
+          dbUser = await lookupUser("id, name, username, email, phone, role, org_id");
+        } else {
+          throw lookupErr;
+        }
       }
 
       if (dbUser) {
         setHasDbRecord(true);
+        const resolvedAvatar =
+          dbUser.avatar_url !== undefined
+            ? (isSafeAvatarSrc(dbUser.avatar_url) ? dbUser.avatar_url : null)
+            : (isSafeAvatarSrc(user.avatar_url) ? user.avatar_url : null);
         setProfile({
           id: dbUser.id,
           name: dbUser.name || "",
@@ -158,6 +180,7 @@ export default function MyProfilePage() {
           email: dbUser.email || "",
           role: dbUser.role || userRole?.name || "Member",
           org_id: dbUser.org_id || user.org_id,
+          avatar_url: resolvedAvatar,
         });
       } else {
         setHasDbRecord(false);
@@ -410,9 +433,96 @@ export default function MyProfilePage() {
     }
   };
 
+  const syncAvatarToSession = (nextAvatarUrl: string | null) => {
+    if (!user || !profile) return;
+    setProfile((prev) => (prev ? { ...prev, avatar_url: nextAvatarUrl } : prev));
+    const updatedSessionUser: CustomUser = {
+      ...user,
+      id: profile.id,
+      avatar_url: nextAvatarUrl,
+    };
+    try {
+      localStorage.setItem("custom_user", JSON.stringify(updatedSessionUser));
+      window.dispatchEvent(new Event("custom_user_updated"));
+    } catch (storageErr) {
+      console.warn("Could not sync avatar to localStorage:", storageErr);
+    }
+  };
+
+  const handleSaveAvatar = async (blob: Blob, dataUrl: string) => {
+    if (!user || !profile) return;
+    let finalAvatarUrl = dataUrl;
+
+    // Prefer Supabase Storage bucket 'avatars', falling back cleanly to compressed 400x400 JPEG data URL
+    try {
+      const safeId = (profile.id || "user").replace(/[^a-zA-Z0-9_-]/g, "");
+      const filePath = `avatar-${safeId}-${Date.now()}.jpg`;
+      const { error: uploadError } = await supabase.storage
+        .from("avatars")
+        .upload(filePath, blob, { contentType: "image/jpeg", upsert: true });
+
+      if (!uploadError) {
+        const { data: publicUrlData } = supabase.storage
+          .from("avatars")
+          .getPublicUrl(filePath);
+        if (publicUrlData?.publicUrl && isSafeAvatarSrc(publicUrlData.publicUrl)) {
+          finalAvatarUrl = publicUrlData.publicUrl;
+        }
+      }
+    } catch (storageErr) {
+      console.warn("Avatar storage upload fallback to data URL:", storageErr);
+    }
+
+    let persistedToDb = false;
+    let missingColumn = false;
+
+    if (hasDbRecord && UUID_REGEX.test(profile.id)) {
+      const { error: updateError } = await supabase
+        .from("custom_users")
+        .update({ avatar_url: finalAvatarUrl })
+        .eq("id", profile.id);
+
+      if (updateError) {
+        if (isMissingAvatarColumnError(updateError)) {
+          missingColumn = true;
+        } else {
+          throw updateError;
+        }
+      } else {
+        persistedToDb = true;
+      }
+    }
+
+    syncAvatarToSession(finalAvatarUrl);
+
+    if (missingColumn) {
+      toast.warning("Avatar saved on this device. Add the avatar_url column in Supabase to sync across devices.");
+    } else if (persistedToDb) {
+      toast.success("Profile picture updated successfully.");
+    } else {
+      toast.success("Profile picture updated locally.");
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    if (!user || !profile) return;
+    if (hasDbRecord && UUID_REGEX.test(profile.id)) {
+      const { error: updateError } = await supabase
+        .from("custom_users")
+        .update({ avatar_url: null })
+        .eq("id", profile.id);
+
+      if (updateError && !isMissingAvatarColumnError(updateError)) {
+        throw updateError;
+      }
+    }
+
+    syncAvatarToSession(null);
+    toast.success("Profile picture removed.");
+  };
+
   const displayName = profile?.name || user?.name || user?.username || user?.email?.split("@")[0] || "User";
   const displayRole = profile?.role || userRole?.name || user?.role || "Member";
-  const avatarInitial = displayName.trim().charAt(0).toUpperCase() || "U";
 
   return (
     <DashboardLayout>
@@ -431,12 +541,19 @@ export default function MyProfilePage() {
           transition={{ duration: 0.25 }}
           className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-[0_6px_24px_-8px_rgba(15,23,42,0.08)] p-5 sm:p-8"
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-4 min-w-0">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-amber-500 text-white flex items-center justify-center font-display font-black text-2xl sm:text-3xl shadow-lg shadow-amber-500/25 shrink-0">
-                {avatarInitial}
-              </div>
-              <div className="min-w-0">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5 min-w-0">
+              <AvatarUploader
+                avatarUrl={profile?.avatar_url ?? user?.avatar_url ?? null}
+                displayName={displayName}
+                onSave={handleSaveAvatar}
+                onRemove={handleRemoveAvatar}
+                onError={(message) =>
+                  setAlertConfig({ isOpen: true, message, type: "warning" })
+                }
+                disabled={isLoadingProfile || !profile}
+              />
+              <div className="min-w-0 sm:border-l sm:border-slate-100 sm:dark:border-slate-800 sm:pl-5">
                 <h2 className="text-xl sm:text-2xl font-display font-bold text-slate-900 dark:text-slate-100 truncate">
                   {displayName}
                 </h2>

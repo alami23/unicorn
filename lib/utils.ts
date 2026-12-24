@@ -57,3 +57,23 @@ export function isValidPhoneNumber(value: string): boolean {
   if (!value) return false;
   return /^\+?\d+$/.test(value);
 }
+
+/**
+ * Validates that an avatar image source is a safe raster data URL or http(s) URL.
+ * Rejects javascript:, data:image/svg+xml, and other unsafe schemes.
+ */
+export function isSafeAvatarSrc(src: string | null | undefined): src is string {
+  if (!src || typeof src !== 'string') return false;
+  const trimmed = src.trim();
+  if (!trimmed) return false;
+  if (/^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(trimmed)) {
+    return true;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+

@@ -39,7 +39,7 @@ import {
   ShoppingCart,
   ShieldAlert
 } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { cn, isSafeAvatarSrc } from '@/lib/utils'
 
 const OnboardingModal = dynamic(() => import('@/components/OnboardingModal'), { ssr: false })
 
@@ -184,7 +184,13 @@ export default function DashboardLayout({
   const { user, logout, businessName, businessLogo, businessLogoX, businessLogoY, businessLogoZoom, userRole } = useAuth()
   const [dbStatus, setDbStatus] = useState<'checking' | 'connected' | 'error'>('checking')
   const [isRefreshing, setIsRefreshing] = useState(false)
+  const [avatarLoadFailed, setAvatarLoadFailed] = useState(false)
   const pageTitle = getDynamicPageTitle(pathname, searchParams, title)
+  const headerAvatarUrl = !avatarLoadFailed && isSafeAvatarSrc(user?.avatar_url) ? user.avatar_url : null
+
+  useEffect(() => {
+    setAvatarLoadFailed(false)
+  }, [user?.avatar_url])
 
   const checkDb = async (forceClearCache = false) => {
     setIsRefreshing(true)
@@ -921,7 +927,16 @@ export default function DashboardLayout({
                 className="w-10 h-10 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 flex items-center justify-center font-display font-black text-xs shadow-lg shadow-slate-900/10 dark:shadow-white/5 border-2 border-slate-100 dark:border-slate-800 ring-1 ring-slate-200 dark:ring-slate-700 transition-all hover:scale-105 active:scale-95 overflow-hidden group shrink-0"
                 id="user-profile-button"
               >
-                {user ? (
+                {headerAvatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={headerAvatarUrl}
+                    alt={user?.name || 'User avatar'}
+                    onError={() => setAvatarLoadFailed(true)}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                ) : user ? (
                   <span className="group-hover:scale-110 transition-transform">
                     {(user.name || user.username || user.email || 'U').trim().charAt(0).toUpperCase()}
                   </span>
@@ -941,8 +956,21 @@ export default function DashboardLayout({
                     id="user-profile-dropdown"
                   >
                     <div className="p-4 flex items-center gap-3 border-b border-slate-100 dark:border-slate-800/50 mb-2">
-                      <div className="w-12 h-12 rounded-2xl bg-amber-500 flex items-center justify-center text-white font-black text-lg shadow-lg shadow-amber-500/20 shrink-0">
-                        {user ? (user.name || user.username || user.email || 'U').trim().charAt(0).toUpperCase() : <User size={24} />}
+                      <div className="w-12 h-12 rounded-2xl bg-amber-500 flex items-center justify-center text-white font-black text-lg shadow-lg shadow-amber-500/20 shrink-0 overflow-hidden">
+                        {headerAvatarUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={headerAvatarUrl}
+                            alt={user?.name || 'User avatar'}
+                            onError={() => setAvatarLoadFailed(true)}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover"
+                          />
+                        ) : user ? (
+                          (user.name || user.username || user.email || 'U').trim().charAt(0).toUpperCase()
+                        ) : (
+                          <User size={24} />
+                        )}
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-[14px] font-bold text-slate-900 dark:text-slate-100 truncate capitalize">
