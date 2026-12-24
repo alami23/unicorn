@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3';
 const STATIC_CACHE = `furnitrack-static-${CACHE_VERSION}`;
 const PAGES_CACHE = `furnitrack-pages-${CACHE_VERSION}`;
 const DATA_CACHE = `furnitrack-data-${CACHE_VERSION}`;
@@ -253,13 +253,31 @@ self.addEventListener('fetch', (event) => {
   // Only handle GET for same-origin static assets & Next.js routes
   if (!isSameOrigin || request.method !== 'GET') return;
 
-  // 2. Immutable static assets (Cache-First)
+  // 2. Immutable static assets (Cache-First in prod; Network-First on dev/preview hosts where Turbopack may reuse chunk filenames)
   if (
     url.pathname.startsWith('/_next/static/') ||
     /\.(?:woff2?|ttf|eot|png|jpg|jpeg|webp|svg|ico)$/i.test(url.pathname)
   ) {
+    const isDevHost =
+      url.hostname === 'localhost' ||
+      url.hostname === '127.0.0.1' ||
+      url.hostname.startsWith('ais-dev-');
+
     event.respondWith(
       caches.open(STATIC_CACHE).then(async (cache) => {
+        if (isDevHost && url.pathname.startsWith('/_next/static/')) {
+          try {
+            const response = await fetch(request);
+            if (response && response.status === 200) {
+              cache.put(request, response.clone()).catch(() => {});
+            }
+            return response;
+          } catch {
+            const cached = await cache.match(request);
+            if (cached) return cached;
+            throw new Error('Network unavailable');
+          }
+        }
         const cached = await cache.match(request);
         if (cached) return cached;
         const response = await fetch(request);
